@@ -9,6 +9,7 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
   RDNA 3): about 0.5 s per utterance after a one-off ~20 s model load (preloaded at startup)
 - System audio loopback track acquisition on Windows
 - No network requests from the app apart from model downloads
+- Windows installer (`pnpm package`, ~308 MB): the e2e suite passes against the packaged app
 - Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified
@@ -16,7 +17,7 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - macOS and Linux system audio (Chromium feature flags; see ARCHITECTURE.md)
 - NVIDIA / Intel / Apple GPUs. The code paths are the same (WebGPU, llama.cpp backends), but
   they have not been run on that hardware yet
-- Installers built by `pnpm package`
+- macOS and Linux installers built by `pnpm package`
 - Echo filtering when using speakers (unit tested, not tested with real audio)
 
 ## Next

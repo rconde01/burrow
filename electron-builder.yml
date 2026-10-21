@@ -6,6 +6,9 @@ directories:
 files:
   - out/**
   - package.json
+  # The CUDA runtime bundle is ~370 MB. NVIDIA GPUs still get CUDA when the CUDA toolkit is
+  # installed, and Vulkan otherwise.
+  - '!node_modules/@node-llama-cpp/*-cuda-ext/**'
 # Native llama.cpp binaries cannot be loaded from inside the asar archive.
 asarUnpack:
   - node_modules/node-llama-cpp/**

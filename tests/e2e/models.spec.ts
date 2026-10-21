@@ -5,13 +5,8 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 
 function defaultModelsDir(): string {
   if (process.platform === 'win32') return join(process.env.APPDATA ?? '', 'burrow', 'models')
@@ -37,15 +32,11 @@ let userData: string
 
 test.beforeEach(async () => {
   userData = mkdtempSync(join(tmpdir(), 'burrow-e2e-'))
-  app = await electron.launch({
+  app = await launchApp(
+    { BURROW_USER_DATA: userData, BURROW_MODELS_DIR: modelsDir },
     // Feed a recorded voice in as the microphone.
-    args: [
-      '.',
-      '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-audio-capture=${speech}`,
-    ],
-    env: { ...process.env, BURROW_USER_DATA: userData, BURROW_MODELS_DIR: modelsDir },
-  })
+    ['--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${speech}`],
+  )
   page = await app.firstWindow()
   page.on('console', (msg) => {
     if (msg.type() === 'error') console.error('renderer:', msg.text())

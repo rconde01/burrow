@@ -47,7 +47,16 @@ tests/
 ## Notes and gotchas
 
 - **Test isolation**: set `BURROW_USER_DATA` to point the app at a throwaway profile. The e2e
-  tests do this.
+  tests do this, with `BURROW_MODELS_DIR` pointing at your real models so model-backed tests run
+  (they skip themselves when a model is missing).
+- **Testing an installer build**: `pnpm package`, then run the e2e tests with
+  `BURROW_EXECUTABLE=release/win-unpacked/Burrow.exe` (or the macOS/Linux equivalent).
+- **Installer size**: node-llama-cpp's `*-cuda-ext` packages (the bundled CUDA runtime, ~370 MB)
+  are left out. NVIDIA GPUs use CUDA when the CUDA toolkit is installed and Vulkan otherwise.
+  Remove the exclusion in `electron-builder.yml` to ship CUDA for everyone.
+- **pnpm on PATH**: electron-builder runs `pnpm` itself, so `corepack pnpm` alone is not enough.
+  If `corepack enable` cannot write to the Node directory, use
+  `corepack enable pnpm --install-directory <a dir on PATH>`.
 - **ONNX Runtime WASM** is imported with `?url` in the transcription worker, so Vite bundles it
   instead of onnxruntime-web fetching it from a CDN.
 - **Models** are stored in `<userData>/models` and served to the renderer through the

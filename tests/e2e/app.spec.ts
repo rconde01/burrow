@@ -1,13 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 
 let app: ElectronApplication
 let page: Page
@@ -15,10 +10,7 @@ let userData: string
 
 test.beforeEach(async () => {
   userData = mkdtempSync(join(tmpdir(), 'burrow-e2e-'))
-  app = await electron.launch({
-    args: ['.'],
-    env: { ...process.env, BURROW_USER_DATA: userData },
-  })
+  app = await launchApp({ BURROW_USER_DATA: userData })
   page = await app.firstWindow()
   page.on('pageerror', (err) => console.error('renderer error:', err))
 })
@@ -53,7 +45,7 @@ test('notes persist across restarts', async () => {
   await page.waitForTimeout(800)
   await app.close()
 
-  app = await electron.launch({ args: ['.'], env: { ...process.env, BURROW_USER_DATA: userData } })
+  app = await launchApp({ BURROW_USER_DATA: userData })
   page = await app.firstWindow()
   await expect(page.getByTestId('meeting-title')).toHaveValue('Persistent')
   await expect(page.getByTestId('notes-editor')).toContainText('Remember this')
