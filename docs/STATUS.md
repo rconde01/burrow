@@ -9,7 +9,7 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
   RDNA 3): about 0.5 s per utterance after a one-off ~20 s model load (preloaded at startup)
 - System audio loopback track acquisition on Windows
 - No network requests from the app apart from model downloads
-- Settings: model catalog, download progress, offline import from a folder
+- Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified
 
@@ -23,7 +23,6 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 
 - Meeting detection: prompt to start recording when a call app starts using the mic
 - Calendar: import a local `.ics` file or URL for meeting titles and attendees
-- Custom templates editable in Settings
 - Speaker diarization within "Them" (currently everyone remote is one speaker)
 - Export to Markdown files; optional folder sync of notes as Markdown
 - Optional encryption at rest for the database

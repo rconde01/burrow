@@ -15,6 +15,7 @@ import type {
   MeetingPatch,
   NewTranscriptSegment,
   Settings,
+  Template,
 } from '../shared/types'
 import type { Store } from './db'
 import type { LlmService } from './llm'
@@ -35,8 +36,12 @@ function sendChunk(sender: WebContents, chunk: LlmChunk): void {
   if (!sender.isDestroyed()) sender.send(Channels.llmChunk, chunk)
 }
 
-function template(id: string) {
-  return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0]
+function allTemplates(settings: Settings): Template[] {
+  return [...TEMPLATES, ...settings.customTemplates]
+}
+
+function template(settings: Settings, id: string): Template {
+  return allTemplates(settings).find((t) => t.id === id) ?? TEMPLATES[0]
 }
 
 export function registerIpc({ store, models, llm }: Services): void {
@@ -57,7 +62,7 @@ export function registerIpc({ store, models, llm }: Services): void {
     store.listTranscript(meetingId),
   )
 
-  ipcMain.handle(Channels.templatesList, () => TEMPLATES)
+  ipcMain.handle(Channels.templatesList, () => allTemplates(store.getSettings()))
   ipcMain.handle(Channels.clipboardWrite, (_e, html: string, text: string) =>
     clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': text })]),
   )
@@ -96,7 +101,7 @@ export function registerIpc({ store, models, llm }: Services): void {
     const prompt = buildEnhancePrompt(
       meeting,
       store.listTranscript(meetingId),
-      template(meeting.templateId),
+      template(store.getSettings(), meeting.templateId),
       await llm.contextTokens(),
     )
     let text = ''

@@ -105,3 +105,21 @@ test('copies notes as rich and plain text', async () => {
   expect(clipboard.text).toBe('Sync\n\nShip it')
   expect(clipboard.html).toContain('<h1>Sync</h1>')
 })
+
+test('custom templates can be created and chosen for a meeting', async () => {
+  await page.getByTestId('open-settings').click()
+  await page.getByTestId('new-template').click()
+  const template = page.getByTestId('custom-template')
+  await template.getByLabel('Template name').fill('Design review')
+  await template.getByLabel('Template name').press('Tab')
+
+  await page.getByTestId('new-meeting').click()
+  const picker = page.getByLabel('Template')
+  await picker.selectOption({ label: 'Design review' })
+  await page.waitForTimeout(800)
+  const templateId = await picker.inputValue()
+  expect(templateId).toMatch(/^custom-/)
+  const meetings = await page.evaluate(() => window.burrow.meetings.list())
+  const saved = await page.evaluate((id) => window.burrow.meetings.get(id), meetings[0].id)
+  expect(saved?.templateId).toBe(templateId)
+})

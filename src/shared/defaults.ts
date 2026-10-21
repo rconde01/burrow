@@ -161,4 +161,5 @@ export const DEFAULT_SETTINGS: Settings = {
   openAiBaseUrl: 'http://localhost:11434/v1',
   openAiModel: 'qwen3:4b',
   captureSystemAudio: true,
+  customTemplates: [],
 }

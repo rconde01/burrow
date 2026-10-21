@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { LlmStatusInfo } from '../../../shared/api'
-  import type { DownloadProgress, ModelInfo, Settings } from '../../../shared/types'
+  import { TEMPLATES } from '../../../shared/defaults'
+  import type { DownloadProgress, ModelInfo, Settings, Template } from '../../../shared/types'
   import { formatBytes } from '../lib/format'
   import { describeAdapter } from '../lib/gpu'
 
@@ -63,6 +64,34 @@
   }
 
   const downloading = (id: string): boolean => !!progress[id] && !progress[id].done
+
+  function saveTemplates(templates: Template[]): Promise<void> {
+    return update({ customTemplates: templates })
+  }
+
+  function addTemplate(from?: Template): void {
+    if (!settings) return
+    const template: Template = {
+      id: `custom-${crypto.randomUUID()}`,
+      name: from ? `${from.name} (copy)` : 'New template',
+      instructions:
+        from?.instructions ??
+        'Use these sections, skipping any that have no content:\n## Summary\n## Action items',
+    }
+    void saveTemplates([...$state.snapshot(settings.customTemplates), template])
+  }
+
+  function editTemplate(id: string, patch: Partial<Template>): void {
+    if (!settings) return
+    void saveTemplates(
+      $state.snapshot(settings.customTemplates).map((t) => (t.id === id ? { ...t, ...patch } : t)),
+    )
+  }
+
+  function deleteTemplate(id: string): void {
+    if (!settings) return
+    void saveTemplates($state.snapshot(settings.customTemplates).filter((t) => t.id !== id))
+  }
 </script>
 
 {#snippet modelRow(model: ModelInfo, selected: boolean, select: () => void)}
@@ -137,6 +166,35 @@
         Capture system audio (other participants)
       </label>
     </div>
+
+    <h2>Templates</h2>
+    <p class="muted">Templates tell the model how to structure enhanced notes.</p>
+    <ul>
+      {#each TEMPLATES as t (t.id)}
+        <li class="template">
+          <strong>{t.name}</strong>
+          <span class="muted">Built in</span>
+          <button class="ghost" onclick={() => addTemplate(t)}>Duplicate</button>
+        </li>
+      {/each}
+      {#each settings.customTemplates as t (t.id)}
+        <li class="template custom" data-testid="custom-template">
+          <input
+            value={t.name}
+            aria-label="Template name"
+            onchange={(e) => editTemplate(t.id, { name: e.currentTarget.value })}
+          />
+          <button class="ghost" onclick={() => deleteTemplate(t.id)}>Delete</button>
+          <textarea
+            rows="5"
+            value={t.instructions}
+            aria-label="Template instructions"
+            onchange={(e) => editTemplate(t.id, { instructions: e.currentTarget.value })}
+          ></textarea>
+        </li>
+      {/each}
+    </ul>
+    <button onclick={() => addTemplate()} data-testid="new-template">New template</button>
 
     <h2>Language model</h2>
     <div class="field">
@@ -255,6 +313,27 @@
   }
   .field input:not([type]) {
     flex: 1;
+  }
+  .template {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .template + .template {
+    border-top: 1px solid var(--border);
+  }
+  .template .muted {
+    flex: 1;
+  }
+  .template.custom input {
+    flex: 1;
+  }
+  .template textarea {
+    width: 100%;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
   }
   .error {
     color: var(--danger);

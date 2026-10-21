@@ -56,6 +56,8 @@ export interface Settings {
   openAiBaseUrl: string
   openAiModel: string
   captureSystemAudio: boolean
+  /** User-defined templates, shown after the built-in ones. */
+  customTemplates: Template[]
 }
 
 export type ModelKind = 'transcription' | 'llm'
