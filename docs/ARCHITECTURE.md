@@ -8,27 +8,27 @@ for locked-down environments.
 
 ## Stack
 
-| Concern            | Choice                                                        |
-| ------------------ | ------------------------------------------------------------- |
-| Shell              | Electron, built with `electron-vite`, packaged by `electron-builder` |
-| UI                 | Svelte 5 + TypeScript                                         |
-| Notes editor       | TipTap (ProseMirror)                                          |
-| Storage            | SQLite (`node:sqlite`, built into Electron's Node, no native rebuild) |
-| Transcription      | Whisper via `@huggingface/transformers` in a Web Worker, WebGPU with WASM fallback |
-| LLM                | `node-llama-cpp` (prebuilt Metal / CUDA / Vulkan / CPU binaries) in an Electron utility process, or any OpenAI-compatible local server (Ollama, LM Studio) |
-| Tooling            | pnpm, ESLint (flat config), Prettier, Playwright (e2e + unit) |
+| Concern       | Choice                                                                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell         | Electron, built with `electron-vite`, packaged by `electron-builder`                                                                                       |
+| UI            | Svelte 5 + TypeScript                                                                                                                                      |
+| Notes editor  | TipTap (ProseMirror)                                                                                                                                       |
+| Storage       | SQLite (`node:sqlite`, built into Electron's Node, no native rebuild)                                                                                      |
+| Transcription | Whisper via `@huggingface/transformers` in a Web Worker, WebGPU with WASM fallback                                                                         |
+| LLM           | `node-llama-cpp` (prebuilt Metal / CUDA / Vulkan / CPU binaries) in an Electron utility process, or any OpenAI-compatible local server (Ollama, LM Studio) |
+| Tooling       | pnpm, ESLint (flat config), Prettier, Playwright (e2e + unit)                                                                                              |
 
 No first-party native code: the GPU-heavy pieces come as prebuilt packages.
 
 ## GPU coverage
 
-| Hardware        | Transcription (WebGPU via Dawn)  | LLM (llama.cpp backend) |
-| --------------- | -------------------------------- | ----------------------- |
-| NVIDIA          | D3D12 / Vulkan                   | CUDA, else Vulkan       |
-| AMD             | D3D12 / Vulkan                   | Vulkan                  |
-| Intel           | D3D12 / Vulkan                   | Vulkan                  |
-| Apple Silicon   | Metal                            | Metal                   |
-| No usable GPU   | WASM (CPU)                       | CPU                     |
+| Hardware      | Transcription (WebGPU via Dawn) | LLM (llama.cpp backend) |
+| ------------- | ------------------------------- | ----------------------- |
+| NVIDIA        | D3D12 / Vulkan                  | CUDA, else Vulkan       |
+| AMD           | D3D12 / Vulkan                  | Vulkan                  |
+| Intel         | D3D12 / Vulkan                  | Vulkan                  |
+| Apple Silicon | Metal                           | Metal                   |
+| No usable GPU | WASM (CPU)                      | CPU                     |
 
 ## Processes
 

@@ -1,0 +1,262 @@
+<script lang="ts">
+  import type { LlmStatusInfo } from '../../../shared/api'
+  import type { DownloadProgress, ModelInfo, Settings } from '../../../shared/types'
+  import { formatBytes } from '../lib/format'
+  import { describeAdapter } from '../lib/gpu'
+
+  let settings = $state<Settings | null>(null)
+  let models = $state<ModelInfo[]>([])
+  let progress = $state<Record<string, DownloadProgress>>({})
+  let gpu = $state('Checking…')
+  let llmStatus = $state<LlmStatusInfo | null>(null)
+  let error = $state<string | null>(null)
+
+  async function refresh(): Promise<void> {
+    const [s, m, l] = await Promise.all([
+      window.burrow.settings.get(),
+      window.burrow.models.list(),
+      window.burrow.llm.status(),
+    ])
+    settings = s
+    models = m
+    llmStatus = l
+  }
+
+  async function detectGpu(): Promise<void> {
+    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' })
+    gpu = adapter
+      ? `${describeAdapter(adapter)}${adapter.features.has('shader-f16') ? ' · fp16' : ''}`
+      : 'WebGPU unavailable, transcription will use the CPU'
+  }
+
+  $effect(() => {
+    void refresh()
+    void detectGpu()
+  })
+
+  $effect(() =>
+    window.burrow.models.onProgress((p) => {
+      progress[p.modelId] = p
+      if (p.done) {
+        if (p.error) error = `${p.modelId}: ${p.error}`
+        void refresh()
+      }
+    }),
+  )
+
+  async function update(patch: Partial<Settings>): Promise<void> {
+    settings = await window.burrow.settings.update(patch)
+  }
+
+  async function importModel(id: string): Promise<void> {
+    error = null
+    try {
+      if (await window.burrow.models.importFromFolder(id)) await refresh()
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err)
+    }
+  }
+
+  async function removeModel(id: string): Promise<void> {
+    await window.burrow.models.remove(id)
+    await refresh()
+  }
+
+  const downloading = (id: string): boolean => !!progress[id] && !progress[id].done
+</script>
+
+{#snippet modelRow(model: ModelInfo, selected: boolean, select: () => void)}
+  <li class="model" class:selected>
+    <label>
+      <input type="radio" checked={selected} onchange={select} disabled={!model.installed} />
+      <span>
+        <strong>{model.name}</strong>
+        <span class="muted">· {formatBytes(model.sizeBytes)}</span>
+        <br /><span class="muted">{model.description}</span>
+      </span>
+    </label>
+    <div class="actions">
+      {#if model.installed}
+        <button class="ghost" onclick={() => removeModel(model.id)}>Remove</button>
+      {:else if downloading(model.id)}
+        <progress max={progress[model.id].totalBytes} value={progress[model.id].receivedBytes}
+        ></progress>
+        <button class="ghost" onclick={() => window.burrow.models.cancelDownload(model.id)}>
+          Cancel
+        </button>
+      {:else}
+        <button onclick={() => window.burrow.models.download(model.id)}>Download</button>
+        <button
+          class="ghost"
+          onclick={() => importModel(model.id)}
+          title="Install from files you downloaded elsewhere"
+        >
+          Import…
+        </button>
+      {/if}
+    </div>
+  </li>
+{/snippet}
+
+<section class="settings" data-testid="settings">
+  <h1>Settings</h1>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+  {#if settings}
+    <h2>Transcription</h2>
+    <p class="muted">Runs on your GPU with WebGPU: {gpu}</p>
+    <ul>
+      {#each models.filter((m) => m.kind === 'transcription') as model (model.id)}
+        {@render modelRow(model, settings.transcriptionModelId === model.id, () =>
+          update({ transcriptionModelId: model.id }),
+        )}
+      {/each}
+    </ul>
+    <div class="field">
+      <label for="device">Device</label>
+      <select
+        id="device"
+        value={settings.transcriptionDevice}
+        onchange={(e) =>
+          update({
+            transcriptionDevice: e.currentTarget.value as Settings['transcriptionDevice'],
+          })}
+      >
+        <option value="auto">Automatic (GPU when available)</option>
+        <option value="webgpu">GPU (WebGPU)</option>
+        <option value="wasm">CPU</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.captureSystemAudio}
+          onchange={(e) => update({ captureSystemAudio: e.currentTarget.checked })}
+        />
+        Capture system audio (other participants)
+      </label>
+    </div>
+
+    <h2>Language model</h2>
+    <div class="field">
+      <label>
+        <input
+          type="radio"
+          checked={settings.llmProvider === 'local'}
+          onchange={() => update({ llmProvider: 'local' })}
+        />
+        Built in (llama.cpp)
+      </label>
+      <label>
+        <input
+          type="radio"
+          checked={settings.llmProvider === 'openai-compatible'}
+          onchange={() => update({ llmProvider: 'openai-compatible' })}
+        />
+        Local server (Ollama, LM Studio, …)
+      </label>
+    </div>
+
+    {#if settings.llmProvider === 'local'}
+      {#if llmStatus?.loadedModel}
+        <p class="muted">
+          Loaded: {llmStatus.loadedModel} · {llmStatus.gpu ? `GPU (${llmStatus.gpu})` : 'CPU'} ·
+          {llmStatus.contextSize.toLocaleString()} token context
+        </p>
+      {/if}
+      <ul>
+        {#each models.filter((m) => m.kind === 'llm') as model (model.id)}
+          {@render modelRow(model, settings.localLlmModelId === model.id, () =>
+            update({ localLlmModelId: model.id }),
+          )}
+        {/each}
+      </ul>
+    {:else}
+      <div class="field">
+        <label for="base-url">Server URL</label>
+        <input
+          id="base-url"
+          value={settings.openAiBaseUrl}
+          onchange={(e) => update({ openAiBaseUrl: e.currentTarget.value })}
+        />
+      </div>
+      <div class="field">
+        <label for="model-name">Model</label>
+        <input
+          id="model-name"
+          value={settings.openAiModel}
+          onchange={(e) => update({ openAiModel: e.currentTarget.value })}
+        />
+      </div>
+      <p class="muted">
+        Any OpenAI-compatible chat completions endpoint. Keep it on localhost to stay offline.
+      </p>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .settings {
+    max-width: 760px;
+    padding: 28px 48px 64px;
+    overflow-y: auto;
+    height: 100%;
+  }
+  h1 {
+    font-size: 24px;
+    margin: 0 0 8px;
+  }
+  h2 {
+    font-size: 16px;
+    margin: 28px 0 6px;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .model {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+  .model + .model {
+    border-top: 1px solid var(--border);
+  }
+  .model label {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    flex: 1;
+  }
+  .model input {
+    margin-top: 4px;
+  }
+  .actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  progress {
+    width: 120px;
+  }
+  .field {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 8px 0;
+  }
+  .field label[for] {
+    width: 90px;
+  }
+  .field input:not([type]) {
+    flex: 1;
+  }
+  .error {
+    color: var(--danger);
+  }
+</style>

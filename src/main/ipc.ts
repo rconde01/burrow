@@ -1,0 +1,127 @@
+import { marked } from 'marked'
+import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron'
+import { Channels } from '../shared/api'
+import { TEMPLATES } from '../shared/defaults'
+import type {
+  ChatMessage,
+  LlmChunk,
+  MeetingPatch,
+  NewTranscriptSegment,
+  Settings,
+} from '../shared/types'
+import type { Store } from './db'
+import type { LlmService } from './llm'
+import type { ModelManager } from './models'
+import { buildChatPrompt, buildEnhancePrompt, buildTitlePrompt } from './prompts'
+
+interface Services {
+  store: Store
+  models: ModelManager
+  llm: LlmService
+}
+
+function broadcast(channel: string, value: unknown): void {
+  for (const window of BrowserWindow.getAllWindows()) window.webContents.send(channel, value)
+}
+
+function sendChunk(sender: WebContents, chunk: LlmChunk): void {
+  if (!sender.isDestroyed()) sender.send(Channels.llmChunk, chunk)
+}
+
+function template(id: string) {
+  return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0]
+}
+
+export function registerIpc({ store, models, llm }: Services): void {
+  ipcMain.handle(Channels.meetingsList, (_e, query?: string) => store.listMeetings(query))
+  ipcMain.handle(Channels.meetingsGet, (_e, id: string) => store.getMeeting(id))
+  ipcMain.handle(Channels.meetingsCreate, (_e, templateId?: string) =>
+    store.createMeeting(templateId ?? TEMPLATES[0].id),
+  )
+  ipcMain.handle(Channels.meetingsUpdate, (_e, id: string, patch: MeetingPatch) =>
+    store.updateMeeting(id, patch),
+  )
+  ipcMain.handle(Channels.meetingsDelete, (_e, id: string) => store.deleteMeeting(id))
+
+  ipcMain.handle(Channels.transcriptAppend, (_e, segments: NewTranscriptSegment[]) =>
+    store.appendTranscript(segments),
+  )
+  ipcMain.handle(Channels.transcriptList, (_e, meetingId: string) =>
+    store.listTranscript(meetingId),
+  )
+
+  ipcMain.handle(Channels.templatesList, () => TEMPLATES)
+
+  ipcMain.handle(Channels.settingsGet, () => store.getSettings())
+  ipcMain.handle(Channels.settingsUpdate, (_e, patch: Partial<Settings>) =>
+    store.updateSettings(patch),
+  )
+
+  ipcMain.handle(Channels.modelsList, () => models.list())
+  ipcMain.handle(Channels.modelsDownload, (_e, id: string) =>
+    models.download(id, (progress) => broadcast(Channels.modelsProgress, progress)),
+  )
+  ipcMain.handle(Channels.modelsCancel, (_e, id: string) => models.cancel(id))
+  ipcMain.handle(Channels.modelsRemove, (_e, id: string) => models.remove(id))
+  ipcMain.handle(Channels.modelsImport, async (event, id: string) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options = {
+      title: `Choose the folder containing ${models.find(id).name}`,
+      properties: ['openDirectory' as const],
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || !result.filePaths[0]) return false
+    await models.importFromFolder(id, result.filePaths[0])
+    return true
+  })
+
+  ipcMain.handle(Channels.llmStatus, () => llm.getStatus())
+  ipcMain.handle(Channels.llmCancel, (_e, requestId: string) => llm.cancel(requestId))
+
+  ipcMain.handle(Channels.llmEnhance, async (event, meetingId: string) => {
+    const meeting = store.getMeeting(meetingId)
+    if (!meeting) throw new Error('Meeting not found')
+    const prompt = buildEnhancePrompt(
+      meeting,
+      store.listTranscript(meetingId),
+      template(meeting.templateId),
+      await llm.contextTokens(),
+    )
+    let text = ''
+    const requestId = llm.stream(prompt, (chunk) => {
+      if (chunk.text) text += chunk.text
+      if (chunk.done && !chunk.error && text.trim()) {
+        const updated = store.updateMeeting(meetingId, {
+          enhancedNotes: marked.parse(text.trim(), { async: false }),
+        })
+        broadcast(Channels.meetingsChanged, meetingId)
+        if (updated && !updated.title.trim()) {
+          // Name untitled meetings once their notes exist.
+          llm
+            .complete(buildTitlePrompt(text), 24)
+            .then((title) => {
+              store.updateMeeting(meetingId, { title: title.trim().replace(/^["']|["'.]$/g, '') })
+              broadcast(Channels.meetingsChanged, meetingId)
+            })
+            .catch(() => undefined)
+        }
+      }
+      sendChunk(event.sender, chunk)
+    })
+    return requestId
+  })
+
+  ipcMain.handle(Channels.llmChat, async (event, meetingId: string, history: ChatMessage[]) => {
+    const meeting = store.getMeeting(meetingId)
+    if (!meeting) throw new Error('Meeting not found')
+    const prompt = buildChatPrompt(
+      meeting,
+      store.listTranscript(meetingId),
+      history,
+      await llm.contextTokens(),
+    )
+    return llm.stream(prompt, (chunk) => sendChunk(event.sender, chunk))
+  })
+}

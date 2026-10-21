@@ -1,0 +1,35 @@
+# Burrow
+
+A private, local-only take on [Granola](https://granola.ai): jot rough notes during a meeting
+while Burrow transcribes it, then let a local LLM turn your notes and the transcript into clean,
+structured meeting notes.
+
+**Nothing leaves your computer.** Audio is never stored, transcription and the language model
+run on your own hardware, and notes live in a local SQLite database. The only network access is
+an optional one-time model download, and models can also be imported from files for
+locked-down machines.
+
+## Features
+
+- Notes editor that stays out of your way during the meeting
+- Live transcription of your microphone (**Me**) and system audio (**Them**) with Whisper,
+  accelerated by WebGPU on NVIDIA, AMD, Intel and Apple Silicon, with a CPU fallback
+- **Enhance**: merges your notes with the transcript, using templates (general, 1:1, standup,
+  customer call, interview)
+- **Ask**: chat with a meeting ("what did we decide about pricing?")
+- Full-text search across titles, notes and transcripts
+- Built-in llama.cpp runtime (Metal / CUDA / Vulkan / CPU), or any OpenAI-compatible local
+  server such as Ollama or LM Studio
+
+## Getting started
+
+```sh
+corepack enable   # or: npm i -g pnpm
+pnpm install
+pnpm dev
+```
+
+Then open **Settings**, download a transcription model and a language model, and start a note.
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for scripts and testing, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
