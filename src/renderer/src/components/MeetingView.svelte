@@ -174,10 +174,12 @@
           data-testid="meeting-title"
         />
         <div class="meta">
-          <span class="muted">
+          <span class="muted date">
             {new Date(meeting.createdAt).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
             })}
           </span>
           <select
@@ -207,10 +209,12 @@
               >
             </div>
           {/if}
-          <button class="ghost copy" onclick={copyNotes} data-testid="copy-notes">
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <button class="ghost muted" onclick={remove} disabled={isRecordingHere}>Delete</button>
+          <span class="actions">
+            <button class="ghost" onclick={copyNotes} data-testid="copy-notes">
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            <button class="ghost muted" onclick={remove} disabled={isRecordingHere}>Delete</button>
+          </span>
         </div>
       </header>
 
@@ -353,7 +357,12 @@
     align-items: center;
     gap: 10px;
     margin-top: 6px;
-    flex-wrap: wrap;
+  }
+  .date {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .meta select {
     padding: 2px 6px;
@@ -371,8 +380,10 @@
     background: var(--bg-elevated);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
-  .copy {
+  .actions {
+    display: flex;
     margin-left: auto;
+    white-space: nowrap;
   }
   .body {
     flex: 1;

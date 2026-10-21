@@ -9,6 +9,8 @@ run on your own hardware, and notes live in a local SQLite database. The only ne
 an optional one-time model download, and models can also be imported from files for
 locked-down machines.
 
+![Burrow showing enhanced meeting notes next to the live transcript](docs/screenshot.png)
+
 ## Features
 
 - Notes editor that stays out of your way during the meeting

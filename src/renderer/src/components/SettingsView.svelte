@@ -127,142 +127,146 @@
   </li>
 {/snippet}
 
-<section class="settings" data-testid="settings">
-  <h1>Settings</h1>
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+<div class="scroll">
+  <section class="settings" data-testid="settings">
+    <h1>Settings</h1>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-  {#if settings}
-    <h2>Transcription</h2>
-    <p class="muted">Runs on your GPU with WebGPU: {gpu}</p>
-    <ul>
-      {#each models.filter((m) => m.kind === 'transcription') as model (model.id)}
-        {@render modelRow(model, settings.transcriptionModelId === model.id, () =>
-          update({ transcriptionModelId: model.id }),
-        )}
-      {/each}
-    </ul>
-    <div class="field">
-      <label for="device">Device</label>
-      <select
-        id="device"
-        value={settings.transcriptionDevice}
-        onchange={(e) =>
-          update({
-            transcriptionDevice: e.currentTarget.value as Settings['transcriptionDevice'],
-          })}
-      >
-        <option value="auto">Automatic (GPU when available)</option>
-        <option value="webgpu">GPU (WebGPU)</option>
-        <option value="wasm">CPU</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>
-        <input
-          type="checkbox"
-          checked={settings.captureSystemAudio}
-          onchange={(e) => update({ captureSystemAudio: e.currentTarget.checked })}
-        />
-        Capture system audio (other participants)
-      </label>
-    </div>
-
-    <h2>Templates</h2>
-    <p class="muted">Templates tell the model how to structure enhanced notes.</p>
-    <ul>
-      {#each TEMPLATES as t (t.id)}
-        <li class="template">
-          <strong>{t.name}</strong>
-          <span class="muted">Built in</span>
-          <button class="ghost" onclick={() => addTemplate(t)}>Duplicate</button>
-        </li>
-      {/each}
-      {#each settings.customTemplates as t (t.id)}
-        <li class="template custom" data-testid="custom-template">
-          <input
-            value={t.name}
-            aria-label="Template name"
-            onchange={(e) => editTemplate(t.id, { name: e.currentTarget.value })}
-          />
-          <button class="ghost" onclick={() => deleteTemplate(t.id)}>Delete</button>
-          <textarea
-            rows="5"
-            value={t.instructions}
-            aria-label="Template instructions"
-            onchange={(e) => editTemplate(t.id, { instructions: e.currentTarget.value })}
-          ></textarea>
-        </li>
-      {/each}
-    </ul>
-    <button onclick={() => addTemplate()} data-testid="new-template">New template</button>
-
-    <h2>Language model</h2>
-    <div class="field">
-      <label>
-        <input
-          type="radio"
-          checked={settings.llmProvider === 'local'}
-          onchange={() => update({ llmProvider: 'local' })}
-        />
-        Built in (llama.cpp)
-      </label>
-      <label>
-        <input
-          type="radio"
-          checked={settings.llmProvider === 'openai-compatible'}
-          onchange={() => update({ llmProvider: 'openai-compatible' })}
-        />
-        Local server (Ollama, LM Studio, …)
-      </label>
-    </div>
-
-    {#if settings.llmProvider === 'local'}
-      {#if llmStatus?.loadedModel}
-        <p class="muted">
-          Loaded: {llmStatus.loadedModel} ·
-          {llmStatus.gpu && llmStatus.gpuLayers
-            ? `GPU (${llmStatus.gpu}, ${llmStatus.gpuLayers} layers)`
-            : 'CPU'} ·
-          {llmStatus.contextSize.toLocaleString()} token context
-        </p>
-      {/if}
+    {#if settings}
+      <h2>Transcription</h2>
+      <p class="muted">Runs on your GPU with WebGPU: {gpu}</p>
       <ul>
-        {#each models.filter((m) => m.kind === 'llm') as model (model.id)}
-          {@render modelRow(model, settings.localLlmModelId === model.id, () =>
-            update({ localLlmModelId: model.id }),
+        {#each models.filter((m) => m.kind === 'transcription') as model (model.id)}
+          {@render modelRow(model, settings.transcriptionModelId === model.id, () =>
+            update({ transcriptionModelId: model.id }),
           )}
         {/each}
       </ul>
-    {:else}
       <div class="field">
-        <label for="base-url">Server URL</label>
-        <input
-          id="base-url"
-          value={settings.openAiBaseUrl}
-          onchange={(e) => update({ openAiBaseUrl: e.currentTarget.value })}
-        />
+        <label for="device">Device</label>
+        <select
+          id="device"
+          value={settings.transcriptionDevice}
+          onchange={(e) =>
+            update({
+              transcriptionDevice: e.currentTarget.value as Settings['transcriptionDevice'],
+            })}
+        >
+          <option value="auto">Automatic (GPU when available)</option>
+          <option value="webgpu">GPU (WebGPU)</option>
+          <option value="wasm">CPU</option>
+        </select>
       </div>
       <div class="field">
-        <label for="model-name">Model</label>
-        <input
-          id="model-name"
-          value={settings.openAiModel}
-          onchange={(e) => update({ openAiModel: e.currentTarget.value })}
-        />
+        <label>
+          <input
+            type="checkbox"
+            checked={settings.captureSystemAudio}
+            onchange={(e) => update({ captureSystemAudio: e.currentTarget.checked })}
+          />
+          Capture system audio (other participants)
+        </label>
       </div>
-      <p class="muted">
-        Any OpenAI-compatible chat completions endpoint. Keep it on localhost to stay offline.
-      </p>
+
+      <h2>Templates</h2>
+      <p class="muted">Templates tell the model how to structure enhanced notes.</p>
+      <ul>
+        {#each TEMPLATES as t (t.id)}
+          <li class="template">
+            <strong>{t.name}</strong>
+            <span class="muted">Built in</span>
+            <button class="ghost" onclick={() => addTemplate(t)}>Duplicate</button>
+          </li>
+        {/each}
+        {#each settings.customTemplates as t (t.id)}
+          <li class="template custom" data-testid="custom-template">
+            <input
+              value={t.name}
+              aria-label="Template name"
+              onchange={(e) => editTemplate(t.id, { name: e.currentTarget.value })}
+            />
+            <button class="ghost" onclick={() => deleteTemplate(t.id)}>Delete</button>
+            <textarea
+              rows="5"
+              value={t.instructions}
+              aria-label="Template instructions"
+              onchange={(e) => editTemplate(t.id, { instructions: e.currentTarget.value })}
+            ></textarea>
+          </li>
+        {/each}
+      </ul>
+      <button onclick={() => addTemplate()} data-testid="new-template">New template</button>
+
+      <h2>Language model</h2>
+      <div class="field">
+        <label>
+          <input
+            type="radio"
+            checked={settings.llmProvider === 'local'}
+            onchange={() => update({ llmProvider: 'local' })}
+          />
+          Built in (llama.cpp)
+        </label>
+        <label>
+          <input
+            type="radio"
+            checked={settings.llmProvider === 'openai-compatible'}
+            onchange={() => update({ llmProvider: 'openai-compatible' })}
+          />
+          Local server (Ollama, LM Studio, …)
+        </label>
+      </div>
+
+      {#if settings.llmProvider === 'local'}
+        {#if llmStatus?.loadedModel}
+          <p class="muted">
+            Loaded: {llmStatus.loadedModel} ·
+            {llmStatus.gpu && llmStatus.gpuLayers
+              ? `GPU (${llmStatus.gpu}, ${llmStatus.gpuLayers} layers)`
+              : 'CPU'} ·
+            {llmStatus.contextSize.toLocaleString()} token context
+          </p>
+        {/if}
+        <ul>
+          {#each models.filter((m) => m.kind === 'llm') as model (model.id)}
+            {@render modelRow(model, settings.localLlmModelId === model.id, () =>
+              update({ localLlmModelId: model.id }),
+            )}
+          {/each}
+        </ul>
+      {:else}
+        <div class="field">
+          <label for="base-url">Server URL</label>
+          <input
+            id="base-url"
+            value={settings.openAiBaseUrl}
+            onchange={(e) => update({ openAiBaseUrl: e.currentTarget.value })}
+          />
+        </div>
+        <div class="field">
+          <label for="model-name">Model</label>
+          <input
+            id="model-name"
+            value={settings.openAiModel}
+            onchange={(e) => update({ openAiModel: e.currentTarget.value })}
+          />
+        </div>
+        <p class="muted">
+          Any OpenAI-compatible chat completions endpoint. Keep it on localhost to stay offline.
+        </p>
+      {/if}
     {/if}
-  {/if}
-</section>
+  </section>
+</div>
 
 <style>
+  .scroll {
+    height: 100%;
+    overflow-y: auto;
+  }
   .settings {
     max-width: 760px;
     padding: 28px 48px 64px;
-    overflow-y: auto;
-    height: 100%;
   }
   h1 {
     font-size: 24px;
