@@ -9,8 +9,10 @@ declare class AudioWorkletProcessor {
   readonly port: MessagePort
 }
 
+const CHUNK_SIZE = Math.round(sampleRate / 10)
+
 class PcmCapture extends AudioWorkletProcessor {
-  private buffer = new Float32Array(Math.round(sampleRate / 10))
+  private buffer = new Float32Array(CHUNK_SIZE)
   private filled = 0
 
   process(inputs: Float32Array[][]): boolean {
@@ -22,9 +24,10 @@ class PcmCapture extends AudioWorkletProcessor {
       let sum = 0
       for (const channel of channels) sum += channel[i]
       this.buffer[this.filled++] = sum / channels.length
-      if (this.filled === this.buffer.length) {
+      if (this.filled === CHUNK_SIZE) {
+        // Transferring detaches the buffer, so allocate the next one from the constant.
         this.port.postMessage(this.buffer, [this.buffer.buffer])
-        this.buffer = new Float32Array(this.buffer.length)
+        this.buffer = new Float32Array(CHUNK_SIZE)
         this.filled = 0
       }
     }
