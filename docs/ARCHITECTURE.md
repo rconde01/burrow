@@ -54,10 +54,17 @@ No first-party native code: the GPU-heavy pieces come as prebuilt packages.
 
 ### System audio
 
-- **Windows**: `getDisplayMedia` + `setDisplayMediaRequestHandler({ audio: 'loopback' })`.
-- **macOS 13+**: same API, backed by ScreenCaptureKit. Needs the Screen Recording permission.
-- **Linux**: loopback support depends on PipeWire. As a fallback, pick a PulseAudio/PipeWire
-  "Monitor of …" device as a second input.
+The main process answers `getDisplayMedia` with `{ audio: 'loopback' }` and no picker, and the
+renderer drops the video track.
+
+| Platform  | How                                                                                                                                                                                             | Status                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Windows   | WASAPI loopback, built into Chromium                                                                                                                                                            | Verified (Windows 11) |
+| macOS 13+ | ScreenCaptureKit / CoreAudio tap via the `MacLoopbackAudioForScreenShare` and `MacCatapLoopbackAudioForScreenShare` Chromium features. Needs the Screen Recording (or system audio) permission. | Not yet verified      |
+| Linux     | PulseAudio / PipeWire via the `PulseaudioLoopbackForScreenShare` Chromium feature                                                                                                               | Not yet verified      |
+
+If system audio cannot be captured, recording continues with the microphone only and the UI
+shows a warning.
 
 Mic and system audio are transcribed as separate streams, which gives "Me" and "Them"
 speaker labels without diarization.

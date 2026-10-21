@@ -14,9 +14,14 @@ app.commandLine.appendSwitch('force_high_performance_gpu')
 
 // SharedArrayBuffer lets onnxruntime-web use multi-threaded WASM when WebGPU is unavailable.
 const features = ['SharedArrayBuffer']
+if (process.platform === 'darwin') {
+  // System audio loopback for getDisplayMedia: ScreenCaptureKit (macOS 13+) and the CoreAudio
+  // tap (macOS 14.2+). Windows supports loopback without flags.
+  features.push('MacLoopbackAudioForScreenShare', 'MacCatapLoopbackAudioForScreenShare')
+}
 if (process.platform === 'linux') {
   // WebGPU is still behind a flag on Linux in Chromium.
-  features.push('Vulkan')
+  features.push('Vulkan', 'PulseaudioLoopbackForScreenShare')
   app.commandLine.appendSwitch('enable-unsafe-webgpu')
 }
 app.commandLine.appendSwitch('enable-features', features.join(','))

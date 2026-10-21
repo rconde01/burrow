@@ -17,7 +17,11 @@ export interface Capture {
 async function getSystemAudio(): Promise<MediaStream> {
   // The main process answers this with the system audio loopback and no picker. Chromium
   // requires a video track to be requested, so drop it straight away.
-  const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    // System audio is already clean; voice processing only degrades it.
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  })
   for (const track of stream.getVideoTracks()) {
     track.stop()
     stream.removeTrack(track)
