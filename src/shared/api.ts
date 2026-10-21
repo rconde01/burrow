@@ -22,6 +22,8 @@ export interface LlmStatusInfo {
 /** The API exposed to the renderer as `window.burrow`. */
 export interface BurrowApi {
   platform: string
+  /** Writes rich text with a plain-text fallback to the system clipboard. */
+  copy(html: string, text: string): Promise<void>
   meetings: {
     list(query?: string): Promise<MeetingSummary[]>
     get(id: string): Promise<Meeting | null>
@@ -87,6 +89,7 @@ export const Channels = {
   llmCancel: 'llm:cancel',
   llmStatus: 'llm:status',
   llmChunk: 'llm:chunk',
+  clipboardWrite: 'clipboard:write',
 } as const
 
 export const MODEL_PROTOCOL = 'burrow-model'

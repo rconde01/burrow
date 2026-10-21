@@ -1,9 +1,13 @@
 import { MODEL_CATALOG } from '../../../shared/defaults'
 import type { Settings, Speaker, TranscriptSegment } from '../../../shared/types'
 import { startCapture, type Capture } from './audio/capture'
+import { isEcho, type TimedText } from './transcription/echo'
 import type { DeviceInfo } from './transcription/protocol'
 import { rms, Segmenter, SAMPLE_RATE } from './transcription/segmenter'
 import { transcriber } from './transcription/transcriber'
+
+/** How long mic utterances wait for overlapping system audio before being saved. */
+const ECHO_HOLD_MS = 4000
 
 export type RecordingStatus = 'idle' | 'loading-model' | 'recording' | 'finishing'
 
@@ -21,7 +25,7 @@ class Recording {
   /** Model load progress, 0–1. */
   loadProgress = $state(0)
   elapsedMs = $state(0)
-  /** Utterances waiting to be transcribed. */
+  /** Utterances waiting to be transcribed (or checked for echo). */
   pending = $state(0)
 
   private capture: Capture | undefined
@@ -30,16 +34,16 @@ class Recording {
   private startedAt = 0
   private timer: ReturnType<typeof setInterval> | undefined
   private segmentListeners = new Set<(segment: TranscriptSegment) => void>()
+  private hasSystemAudio = false
+  /** Recent system-audio utterances, for spotting mic echoes. */
+  private recentThem: TimedText[] = []
 
   constructor() {
     transcriber.subscribe((message) => {
       if (message.type === 'progress' && message.total) {
         this.loadProgress = message.loaded / message.total
       } else if (message.type === 'result') {
-        this.pending = Math.max(0, this.pending - 1)
-        if (message.text && this.meetingId)
-          void this.save({ ...message, meetingId: this.meetingId })
-        this.maybeFinish()
+        this.onResult(message)
       } else if (message.type === 'error' && message.id !== undefined) {
         this.pending = Math.max(0, this.pending - 1)
         this.error = message.error
@@ -95,6 +99,8 @@ class Recording {
       })
       this.warnings.push(...this.capture.warnings)
       for (const speaker of this.capture.speakers) this.segmenters.set(speaker, new Segmenter())
+      this.hasSystemAudio = this.capture.speakers.includes('them')
+      this.recentThem = []
       this.startedAt = performance.now()
       this.elapsedMs = 0
       this.timer = setInterval(() => (this.elapsedMs = performance.now() - this.startedAt), 500)
@@ -128,6 +134,30 @@ class Recording {
     if (samples.length < SAMPLE_RATE / 4) return
     this.pending++
     transcriber.transcribe(speaker, startMs + this.offsetMs, endMs + this.offsetMs, samples)
+  }
+
+  private onResult(result: TimedText & { speaker: Speaker }): void {
+    const meetingId = this.meetingId
+    const done = (): void => {
+      this.pending = Math.max(0, this.pending - 1)
+      this.maybeFinish()
+    }
+    if (!result.text || !meetingId) return done()
+    const segment = { ...result, meetingId }
+    if (result.speaker === 'them') {
+      this.recentThem = [...this.recentThem.filter((t) => t.endMs > result.endMs - 30_000), result]
+      void this.save(segment)
+      return done()
+    }
+    if (!this.hasSystemAudio) {
+      void this.save(segment)
+      return done()
+    }
+    // Give the matching system-audio utterance time to be transcribed before deciding.
+    setTimeout(() => {
+      if (!isEcho(result, this.recentThem)) void this.save(segment)
+      done()
+    }, ECHO_HOLD_MS)
   }
 
   private async save(segment: Omit<TranscriptSegment, 'id'>): Promise<void> {

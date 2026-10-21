@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Meeting, Template, TranscriptSegment } from '../../../shared/types'
-  import { formatClock } from '../lib/format'
+  import { escapeHtml, formatClock } from '../lib/format'
   import { renderMarkdown } from '../lib/markdown'
   import { recording } from '../lib/recording.svelte'
   import ChatPanel from './ChatPanel.svelte'
@@ -129,6 +129,20 @@
     }
   }
 
+  let copied = $state(false)
+
+  /** Copies the visible notes as rich text (for docs and email) with a plain-text fallback. */
+  async function copyNotes(): Promise<void> {
+    const editor = document.querySelector<HTMLElement>('.body .ProseMirror')
+    if (!editor || !meeting) return
+    const title = meeting.title || 'Untitled meeting'
+    const html = `<h1>${escapeHtml(title)}</h1>${editor.innerHTML}`
+    const text = `${title}\n\n${editor.innerText}`
+    await window.burrow.copy(html, text)
+    copied = true
+    setTimeout(() => (copied = false), 1500)
+  }
+
   async function remove(): Promise<void> {
     if (!meeting || isRecordingHere) return
     await window.burrow.meetings.delete(meeting.id)
@@ -185,9 +199,10 @@
               >
             </div>
           {/if}
-          <button class="ghost delete muted" onclick={remove} disabled={isRecordingHere}
-            >Delete</button
-          >
+          <button class="ghost copy" onclick={copyNotes} data-testid="copy-notes">
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+          <button class="ghost muted" onclick={remove} disabled={isRecordingHere}>Delete</button>
         </div>
       </header>
 
@@ -348,7 +363,7 @@
     background: var(--bg-elevated);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
-  .delete {
+  .copy {
     margin-left: auto;
   }
   .body {

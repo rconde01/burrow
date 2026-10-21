@@ -81,3 +81,27 @@ test('uses only bundled assets and the local model protocol', async () => {
   await page.waitForTimeout(500)
   expect(remote).toEqual([])
 })
+
+test('copies notes as rich and plain text', async () => {
+  const clipboardWorks = await app.evaluate(async ({ clipboard }) => {
+    await clipboard.writeText('probe')
+    return (await clipboard.readText()) === 'probe'
+  })
+  test.skip(!clipboardWorks, 'System clipboard is unavailable (e.g. sandboxed session)')
+
+  await page.getByTestId('new-meeting').click()
+  await page.getByTestId('meeting-title').fill('Sync')
+  await page.getByTestId('notes-editor').click()
+  await page.keyboard.type('Ship it')
+  await page.getByTestId('copy-notes').click()
+  await expect(page.getByTestId('copy-notes')).toHaveText('Copied')
+  const clipboard = await app.evaluate(async ({ clipboard }) => {
+    const [item] = await clipboard.read()
+    return {
+      text: await clipboard.readText(),
+      html: await (await item.getType('text/html')).text(),
+    }
+  })
+  expect(clipboard.text).toBe('Sync\n\nShip it')
+  expect(clipboard.html).toContain('<h1>Sync</h1>')
+})

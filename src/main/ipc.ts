@@ -1,5 +1,12 @@
 import { marked } from 'marked'
-import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron'
+import {
+  BrowserWindow,
+  clipboard,
+  ClipboardItem,
+  dialog,
+  ipcMain,
+  type WebContents,
+} from 'electron'
 import { Channels } from '../shared/api'
 import { TEMPLATES } from '../shared/defaults'
 import type {
@@ -51,6 +58,9 @@ export function registerIpc({ store, models, llm }: Services): void {
   )
 
   ipcMain.handle(Channels.templatesList, () => TEMPLATES)
+  ipcMain.handle(Channels.clipboardWrite, (_e, html: string, text: string) =>
+    clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': text })]),
+  )
 
   ipcMain.handle(Channels.settingsGet, () => store.getSettings())
   ipcMain.handle(Channels.settingsUpdate, (_e, patch: Partial<Settings>) =>
