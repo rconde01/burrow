@@ -9,6 +9,9 @@ import {
   type AutomaticSpeechRecognitionPipeline,
   type ProgressInfo,
 } from '@huggingface/transformers'
+// Bundled locally: onnxruntime-web would otherwise fetch its runtime from a CDN.
+import ortMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import { describeAdapter, requestHighPerformanceDevice } from '../gpu'
 import { cleanTranscript } from './clean'
 import type { DeviceInfo, TranscriberRequest, TranscriberResponse } from './protocol'
@@ -29,8 +32,8 @@ async function init(request: Extract<TranscriberRequest, { type: 'init' }>): Pro
   const onnx = env.backends.onnx
   if (onnx.wasm) {
     onnx.wasm.wasmPaths = {
-      mjs: `${request.ortBaseUrl}ort-wasm-simd-threaded.asyncify.mjs`,
-      wasm: `${request.ortBaseUrl}ort-wasm-simd-threaded.asyncify.wasm`,
+      mjs: new URL(ortMjsUrl, self.location.href).href,
+      wasm: new URL(ortWasmUrl, self.location.href).href,
     }
   }
 

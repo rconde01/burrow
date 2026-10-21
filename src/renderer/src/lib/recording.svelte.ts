@@ -54,6 +54,17 @@ class Recording {
     return () => this.segmentListeners.delete(listener)
   }
 
+  /**
+   * Loads the transcription model in the background so recording starts instantly. Loading takes
+   * a while (mostly WebGPU shader compilation), so it is worth doing before the user asks.
+   */
+  async preload(settings: Settings): Promise<void> {
+    const model = MODEL_CATALOG.find((m) => m.id === settings.transcriptionModelId)
+    const installed = (await window.burrow.models.list()).find((m) => m.id === model?.id)?.installed
+    if (model && installed)
+      await transcriber.load(model, settings.transcriptionDevice).catch(() => undefined)
+  }
+
   async start(meetingId: string, settings: Settings, existing: TranscriptSegment[]): Promise<void> {
     if (this.status !== 'idle') return
     this.meetingId = meetingId

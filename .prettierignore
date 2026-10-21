@@ -3,6 +3,5 @@ dist/
 release/
 node_modules/
 pnpm-lock.yaml
-src/renderer/public/ort/
 test-results/
 playwright-report/

@@ -2,6 +2,7 @@
   import MeetingView from './components/MeetingView.svelte'
   import SettingsView from './components/SettingsView.svelte'
   import Sidebar from './components/Sidebar.svelte'
+  import { recording } from './lib/recording.svelte'
 
   let selectedId = $state<string | null>(null)
   let showSettings = $state(false)
@@ -18,11 +19,12 @@
     refreshList()
   }
 
-  // Open the most recent meeting on launch.
+  // Open the most recent meeting on launch, and get the transcriber ready.
   $effect(() => {
     void window.burrow.meetings.list().then((list) => {
       selectedId ??= list[0]?.id ?? null
     })
+    void window.burrow.settings.get().then((settings) => recording.preload(settings))
   })
 </script>
 

@@ -5,7 +5,6 @@ export type TranscriberRequest =
       type: 'init'
       modelId: string
       modelBaseUrl: string
-      ortBaseUrl: string
       device: 'auto' | 'webgpu' | 'wasm'
       dtype?: Record<string, string>
       requiresF16?: boolean

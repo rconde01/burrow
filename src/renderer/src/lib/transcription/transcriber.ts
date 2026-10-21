@@ -46,7 +46,6 @@ class Transcriber {
       type: 'init',
       modelId: model.id,
       modelBaseUrl: window.burrow.models.baseUrl,
-      ortBaseUrl: new URL('./ort/', document.baseURI).toString(),
       device,
       dtype: model.dtype,
       requiresF16: model.requiresF16,

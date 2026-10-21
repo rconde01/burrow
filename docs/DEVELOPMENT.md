@@ -48,8 +48,8 @@ tests/
 
 - **Test isolation**: set `BURROW_USER_DATA` to point the app at a throwaway profile. The e2e
   tests do this.
-- **ONNX Runtime WASM** files are copied into `src/renderer/public/ort/` at build time, because
-  onnxruntime-web would otherwise fetch them from a CDN.
+- **ONNX Runtime WASM** is imported with `?url` in the transcription worker, so Vite bundles it
+  instead of onnxruntime-web fetching it from a CDN.
 - **Models** are stored in `<userData>/models` and served to the renderer through the
   `burrow-model://` protocol. `transformers.js` has remote loading disabled.
 - **GPU selection**: main sets Chromium's `force_high_performance_gpu` switch, and the
