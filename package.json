@@ -23,8 +23,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@huggingface/transformers": "^4.3.1",
     "@playwright/test": "^1.64.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tiptap/core": "^3.32.0",
+    "@tiptap/extension-placeholder": "^3.32.0",
+    "@tiptap/pm": "^3.32.0",
+    "@tiptap/starter-kit": "^3.32.0",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^26.6.5",
     "@webgpu/types": "^0.1.74",
@@ -51,11 +56,6 @@
     ]
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.3.1",
-    "@tiptap/core": "^3.32.0",
-    "@tiptap/extension-placeholder": "^3.32.0",
-    "@tiptap/pm": "^3.32.0",
-    "@tiptap/starter-kit": "^3.32.0",
     "marked": "^18.1.1",
     "node-llama-cpp": "^3.22.2"
   }

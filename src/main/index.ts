@@ -21,7 +21,7 @@ if (process.platform === 'linux') {
 }
 app.commandLine.appendSwitch('enable-features', features.join(','))
 
-// Lets tests run against a throwaway profile.
+// Lets tests run against a throwaway profile (BURROW_MODELS_DIR can still point at real models).
 if (process.env.BURROW_USER_DATA) app.setPath('userData', process.env.BURROW_USER_DATA)
 
 protocol.registerSchemesAsPrivileged([
@@ -104,7 +104,7 @@ function configureMediaCapture(): void {
 void app.whenReady().then(() => {
   const userData = app.getPath('userData')
   const store = new Store(join(userData, 'burrow.db'))
-  const models = new ModelManager(join(userData, 'models'))
+  const models = new ModelManager(process.env.BURROW_MODELS_DIR ?? join(userData, 'models'))
   const llm = new LlmService(models, () => store.getSettings())
 
   registerModelProtocol(models.modelsDir)

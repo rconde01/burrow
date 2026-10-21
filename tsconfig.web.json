@@ -10,7 +10,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "composite": true,
     "noEmit": true,
     "verbatimModuleSyntax": true
   },

@@ -1,0 +1,31 @@
+appId: io.github.rconde01.burrow
+productName: Burrow
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# Native llama.cpp binaries cannot be loaded from inside the asar archive.
+asarUnpack:
+  - node_modules/node-llama-cpp/**
+  - node_modules/@node-llama-cpp/**
+mac:
+  category: public.app-category.productivity
+  target: dmg
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Burrow transcribes your microphone during meetings. Audio never leaves this computer.
+    NSAudioCaptureUsageDescription: Burrow transcribes other meeting participants from system audio. Audio never leaves this computer.
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  perMachine: false
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Office
