@@ -30,22 +30,54 @@ function send(message: WorkerResponse): void {
   port.postMessage(message)
 }
 
-async function load(modelPath: string): Promise<void> {
-  if (loadedPath === modelPath && context) {
-    send({ type: 'loaded', modelPath, contextSize: context.contextSize, gpu: llama!.gpu })
-    return
+/**
+ * Loads a model. gpuLayers limits how much of it is offloaded to the GPU (0 = CPU only); by
+ * default node-llama-cpp offloads as much as it estimates will fit.
+ */
+async function load(modelPath: string, gpuLayers?: number): Promise<void> {
+  if (loadedPath !== modelPath || !context) {
+    await context?.dispose()
+    await model?.dispose()
+    llama ??= await getLlama(gpuLayers === 0 ? { gpu: false } : {})
+    model = await llama.loadModel({ modelPath, gpuLayers })
+    // Enough for about an hour of transcript, while letting node-llama-cpp shrink it to fit memory.
+    // Larger contexts mostly waste memory, which integrated GPUs share with the rest of the system.
+    context = await model.createContext({ contextSize: { min: 4096, max: 16384 } })
+    loadedPath = modelPath
   }
-  await context?.dispose()
-  await model?.dispose()
-  llama ??= await getLlama()
-  model = await llama.loadModel({ modelPath })
-  // Big enough for an hour-long transcript, while letting node-llama-cpp shrink it to fit memory.
-  context = await model.createContext({ contextSize: { min: 4096, max: 32768 } })
-  loadedPath = modelPath
-  send({ type: 'loaded', modelPath, contextSize: context.contextSize, gpu: llama.gpu })
+  send({
+    type: 'loaded',
+    modelPath,
+    contextSize: context.contextSize,
+    gpu: llama!.gpu,
+    gpuLayers: model!.gpuLayers,
+  })
+}
+
+function isOutOfMemory(err: unknown): boolean {
+  return /OutOfDeviceMemory|OutOfHostMemory|out of memory|cudaMalloc/i.test(String(err))
 }
 
 async function generate(request: Extract<WorkerRequest, { type: 'generate' }>): Promise<void> {
+  let produced = false
+  try {
+    await generateOnce(request, () => (produced = true))
+  } catch (err) {
+    // A GPU that ran out of memory can be left unusable, so the main process restarts this
+    // process with less offloaded to the GPU. That is only safe before any output was streamed.
+    if (!produced && isOutOfMemory(err)) {
+      send({ type: 'error', requestId: request.requestId, error: String(err), outOfMemory: true })
+      return
+    }
+    throw err
+  }
+  send({ type: 'done', requestId: request.requestId })
+}
+
+async function generateOnce(
+  request: Extract<WorkerRequest, { type: 'generate' }>,
+  onProduced: () => void,
+): Promise<void> {
   const { requestId, system, messages, maxTokens } = request
   if (!context) throw new Error('No model loaded')
   const controller = controllers.get(requestId)!
@@ -66,7 +98,10 @@ async function generate(request: Extract<WorkerRequest, { type: 'generate' }>): 
       maxTokens,
       signal: controller.signal,
       stopOnAbortSignal: true,
-      onTextChunk: (text) => send({ type: 'chunk', requestId, text }),
+      onTextChunk: (text) => {
+        onProduced()
+        send({ type: 'chunk', requestId, text })
+      },
     })
   } finally {
     session.dispose()
@@ -79,14 +114,13 @@ port.on('message', (event) => {
   switch (request.type) {
     case 'load':
       queue = queue
-        .then(() => load(request.modelPath))
+        .then(() => load(request.modelPath, request.gpuLayers))
         .catch((err) => send({ type: 'error', error: String(err) }))
       break
     case 'generate':
       controllers.set(request.requestId, new AbortController())
       queue = queue
         .then(() => generate(request))
-        .then(() => send({ type: 'done', requestId: request.requestId }))
         .catch((err) => send({ type: 'error', requestId: request.requestId, error: String(err) }))
         .finally(() => controllers.delete(request.requestId))
       break

@@ -17,6 +17,8 @@ export interface LlmStatusInfo {
   loadedModel?: string
   contextSize: number
   gpu?: string | false
+  /** Model layers offloaded to the GPU; the rest run on the CPU. */
+  gpuLayers?: number
 }
 
 /** The API exposed to the renderer as `window.burrow`. */

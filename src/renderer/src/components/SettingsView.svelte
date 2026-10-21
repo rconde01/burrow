@@ -219,7 +219,10 @@
     {#if settings.llmProvider === 'local'}
       {#if llmStatus?.loadedModel}
         <p class="muted">
-          Loaded: {llmStatus.loadedModel} · {llmStatus.gpu ? `GPU (${llmStatus.gpu})` : 'CPU'} ·
+          Loaded: {llmStatus.loadedModel} ·
+          {llmStatus.gpu && llmStatus.gpuLayers
+            ? `GPU (${llmStatus.gpu}, ${llmStatus.gpuLayers} layers)`
+            : 'CPU'} ·
           {llmStatus.contextSize.toLocaleString()} token context
         </p>
       {/if}

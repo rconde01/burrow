@@ -31,7 +31,8 @@
   })
 
   $effect(() => {
-    editor?.setEditable(editable)
+    // Without emitUpdate=false, TipTap reports an update, which would save unchanged content.
+    editor?.setEditable(editable, false)
   })
 
   $effect(() => {

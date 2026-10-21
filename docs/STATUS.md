@@ -8,6 +8,9 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - Live microphone transcription with Whisper base.en on **WebGPU** (high-performance adapter,
   RDNA 3): about 0.5 s per utterance after a one-off ~20 s model load (preloaded at startup)
 - System audio loopback track acquisition on Windows
+- Enhance and Ask with Qwen3 4B through llama.cpp on **Vulkan**. On this iGPU, full offload ran
+  out of device memory under system memory pressure; Burrow restarts the LLM process with half
+  the layers on the GPU (here 18/37) and retries, down to CPU only. ~20 s for a short meeting
 - No network requests from the app apart from model downloads
 - Windows installer (`pnpm package`, ~308 MB): the e2e suite passes against the packaged app
 - Settings: model catalog, download progress, offline import from a folder, custom templates

@@ -125,6 +125,7 @@
             // Show the result straight away; the saved copy arrives via onChanged.
             if (!chunk.error && streamed.trim())
               target.enhancedNotes = renderMarkdown(streamed.trim())
+            else if (!target.enhancedNotes) view = 'notes'
             enhancing = false
           }
         },

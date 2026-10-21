@@ -18,6 +18,11 @@ export class LlmService {
   private remote = new Map<string, AbortController>()
   private loaded: Promise<{ contextSize: number }> | undefined
   private status: LlmStatus
+  /** Local generations not finished yet, kept so they can be retried after a restart. */
+  private inflight = new Map<string, Extract<WorkerRequest, { type: 'generate' }>>()
+  /** Set after the GPU runs out of memory: the most layers to offload for this session. */
+  private gpuLayersCap: number | undefined
+  private restarting = false
 
   constructor(
     private models: ModelManager,
@@ -33,7 +38,9 @@ export class LlmService {
   /** Context window in tokens for the active provider, loading the local model if needed. */
   async contextTokens(): Promise<number> {
     if (this.getSettings().llmProvider !== 'local') return REMOTE_CONTEXT_TOKENS
-    return (await this.ensureLocalModel()).contextSize
+    await this.ensureLocalModel()
+    // Read from status: the worker may have shrunk the context since it loaded.
+    return this.status.contextSize
   }
 
   /** Streams a completion. Returns a request id for cancel(); chunks arrive via onChunk. */
@@ -41,17 +48,17 @@ export class LlmService {
     const requestId = randomUUID()
     const settings = this.getSettings()
     if (settings.llmProvider === 'local') {
+      const request = {
+        type: 'generate' as const,
+        requestId,
+        system: prompt.system,
+        messages: prompt.messages,
+        maxTokens,
+      }
       this.handlers.set(requestId, onChunk)
+      this.inflight.set(requestId, request)
       this.ensureLocalModel()
-        .then(() =>
-          this.post({
-            type: 'generate',
-            requestId,
-            system: prompt.system,
-            messages: prompt.messages,
-            maxTokens,
-          }),
-        )
+        .then(() => this.post(request))
         .catch((err) => this.finish(requestId, { error: String(err) }))
     } else {
       void this.streamRemote(requestId, settings, prompt, onChunk, maxTokens)
@@ -104,6 +111,7 @@ export class LlmService {
           worker.off('message', onMessage)
           this.status.contextSize = message.contextSize
           this.status.gpu = message.gpu
+          this.status.gpuLayers = message.gpuLayers
           resolve({ contextSize: message.contextSize })
         } else if (message.type === 'error' && !message.requestId) {
           worker.off('message', onMessage)
@@ -113,7 +121,7 @@ export class LlmService {
         }
       }
       worker.on('message', onMessage)
-      this.post({ type: 'load', modelPath })
+      this.post({ type: 'load', modelPath, gpuLayers: this.gpuLayersCap })
     })
     return this.loaded
   }
@@ -127,10 +135,14 @@ export class LlmService {
       if (message.type === 'chunk')
         this.handlers.get(message.requestId)?.({ requestId: message.requestId, text: message.text })
       else if (message.type === 'done') this.finish(message.requestId, {})
-      else if (message.type === 'error' && message.requestId)
-        this.finish(message.requestId, { error: message.error })
+      else if (message.type === 'error' && message.requestId) {
+        if (message.outOfMemory) this.retryWithLessGpu(message.requestId, message.error)
+        else this.finish(message.requestId, { error: message.error })
+      }
     })
     worker.on('exit', () => {
+      // Ignore processes we replaced on purpose.
+      if (this.worker !== worker) return
       for (const requestId of this.handlers.keys())
         this.finish(requestId, { error: 'Language model process exited' })
       this.worker = undefined
@@ -141,6 +153,43 @@ export class LlmService {
     return worker
   }
 
+  /**
+   * Out of GPU memory, which happens on integrated GPUs whose memory is shared with the rest of
+   * the system. A GPU in that state can stay unusable, so restart the LLM process with half as
+   * many layers offloaded (eventually none, i.e. CPU only) and resend unfinished requests.
+   */
+  private retryWithLessGpu(requestId: string, error: string): void {
+    if (this.restarting) return
+    const current = this.status.gpuLayers ?? 0
+    if (current === 0) {
+      this.finish(requestId, { error })
+      return
+    }
+    this.restarting = true
+    this.gpuLayersCap = Math.floor(current / 2)
+    const old = this.worker
+    this.worker = undefined
+    this.loaded = undefined
+    this.status.loadedModel = undefined
+    old?.kill()
+    this.ensureLocalModel()
+      .then(() => {
+        for (const request of this.inflight.values()) this.post(request)
+      })
+      .then(() => (this.restarting = false))
+      .catch((err) => {
+        this.restarting = false
+        // Loading can fail for the same reason, so keep stepping down until CPU only.
+        const next = [...this.inflight.keys()][0]
+        if (next && this.gpuLayersCap) {
+          this.status.gpuLayers = this.gpuLayersCap
+          this.retryWithLessGpu(next, String(err))
+        } else {
+          for (const id of [...this.inflight.keys()]) this.finish(id, { error: String(err) })
+        }
+      })
+  }
+
   private post(message: WorkerRequest): void {
     this.ensureWorker().postMessage(message)
   }
@@ -148,6 +197,7 @@ export class LlmService {
   private finish(requestId: string, result: { error?: string }): void {
     const handler = this.handlers.get(requestId)
     this.handlers.delete(requestId)
+    this.inflight.delete(requestId)
     handler?.({ requestId, done: true, ...result })
   }
 

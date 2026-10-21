@@ -2,7 +2,8 @@ import type { ChatMessage } from '../../shared/types'
 
 /** Messages from the main process to the LLM utility process. */
 export type WorkerRequest =
-  | { type: 'load'; modelPath: string }
+  /** gpuLayers caps GPU offload (0 = CPU only); omitted lets node-llama-cpp decide. */
+  | { type: 'load'; modelPath: string; gpuLayers?: number }
   | {
       type: 'generate'
       requestId: string
@@ -14,7 +15,14 @@ export type WorkerRequest =
 
 /** Messages from the LLM utility process back to the main process. */
 export type WorkerResponse =
-  | { type: 'loaded'; modelPath: string; contextSize: number; gpu: string | false }
+  | {
+      type: 'loaded'
+      modelPath: string
+      contextSize: number
+      gpu: string | false
+      gpuLayers: number
+    }
   | { type: 'chunk'; requestId: string; text: string }
   | { type: 'done'; requestId: string }
-  | { type: 'error'; requestId?: string; error: string }
+  /** outOfMemory: failed before producing output, so it is safe to retry with less on the GPU. */
+  | { type: 'error'; requestId?: string; error: string; outOfMemory?: boolean }

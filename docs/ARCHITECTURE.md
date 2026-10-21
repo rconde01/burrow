@@ -69,6 +69,15 @@ shows a warning.
 Mic and system audio are transcribed as separate streams, which gives "Me" and "Them"
 speaker labels without diarization.
 
+### GPU memory
+
+Integrated GPUs (AMD APUs, Intel, Apple Silicon) share system memory, so llama.cpp's estimates
+can be optimistic, and allocations can fail when the rest of the system is busy. The context is
+capped at 16k tokens (about an hour of transcript). If the GPU runs out of memory before any
+output is produced, the main process restarts the LLM utility process with half as many layers
+offloaded and resends unfinished requests, repeating down to CPU only. A fresh process matters:
+after a Vulkan out-of-memory error, the device is not reliably usable within the same process.
+
 ## Data
 
 Everything lives under Electron's `userData` directory:
