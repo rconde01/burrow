@@ -18,6 +18,8 @@ locked-down machines.
   customer call, interview)
 - **Ask**: chat with a meeting ("what did we decide about pricing?")
 - Full-text search across titles, notes and transcripts
+- Echo filtering, so remote speech picked up by your mic on speakers is not transcribed twice
+- Copy notes as rich text for email, docs or chat
 - Built-in llama.cpp runtime (Metal / CUDA / Vulkan / CPU), or any OpenAI-compatible local
   server such as Ollama or LM Studio
 
@@ -32,4 +34,5 @@ pnpm dev
 Then open **Settings**, download a transcription model and a language model, and start a note.
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for scripts and testing, and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together, and
+[docs/STATUS.md](docs/STATUS.md) for what is verified and what is next.
