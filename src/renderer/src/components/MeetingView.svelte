@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Meeting, Template, TranscriptSegment } from '../../../shared/types'
   import { escapeHtml, formatClock } from '../lib/format'
+  import { streamLlm } from '../lib/llm'
   import { renderMarkdown } from '../lib/markdown'
   import { recording } from '../lib/recording.svelte'
   import ChatPanel from './ChatPanel.svelte'
@@ -21,7 +22,7 @@
   let templates = $state<Template[]>([])
   let view = $state<'notes' | 'enhanced'>('notes')
   let panel = $state<'transcript' | 'chat' | null>(null)
-  let enhanceRequest = $state<string | null>(null)
+  let enhancing = $state(false)
   let streamed = $state('')
   let error = $state<string | null>(null)
 
@@ -68,15 +69,6 @@
     }),
   )
 
-  $effect(() =>
-    window.burrow.llm.onChunk((chunk) => {
-      if (chunk.requestId !== enhanceRequest) return
-      if (chunk.text) streamed += chunk.text
-      if (chunk.error) error = chunk.error
-      if (chunk.done) enhanceRequest = null
-    }),
-  )
-
   type Patch = Partial<Pick<Meeting, 'title' | 'notes' | 'enhancedNotes' | 'templateId'>>
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let unsaved: Patch = {}
@@ -116,15 +108,30 @@
   }
 
   async function enhance(): Promise<void> {
-    if (!meeting) return
+    if (!meeting || enhancing) return
+    enhancing = true
     await flush()
     error = null
     streamed = ''
     view = 'enhanced'
+    const target = meeting
     try {
-      enhanceRequest = await window.burrow.llm.enhance(meeting.id)
+      await streamLlm(
+        () => window.burrow.llm.enhance(target.id),
+        (chunk) => {
+          if (chunk.text) streamed += chunk.text
+          if (chunk.error) error = chunk.error
+          if (chunk.done) {
+            // Show the result straight away; the saved copy arrives via onChanged.
+            if (!chunk.error && streamed.trim())
+              target.enhancedNotes = renderMarkdown(streamed.trim())
+            enhancing = false
+          }
+        },
+      )
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
+      enhancing = false
       view = meeting.enhancedNotes ? 'enhanced' : 'notes'
     }
   }
@@ -150,7 +157,7 @@
   }
 
   const enhancedHtml = $derived(
-    enhanceRequest ? renderMarkdown(streamed) : (meeting?.enhancedNotes ?? ''),
+    enhancing ? renderMarkdown(streamed) : (meeting?.enhancedNotes ?? ''),
   )
 </script>
 
@@ -181,7 +188,7 @@
               <option value={t.id}>{t.name}</option>
             {/each}
           </select>
-          {#if meeting.enhancedNotes || enhanceRequest}
+          {#if meeting.enhancedNotes || enhancing}
             <div class="tabs" role="tablist">
               <button
                 class="ghost"
@@ -220,7 +227,7 @@
           {:else}
             <Editor
               content={enhancedHtml}
-              editable={!enhanceRequest}
+              editable={!enhancing}
               onchange={(html) => save({ enhancedNotes: html })}
               testId="enhanced-editor"
             />
@@ -277,10 +284,10 @@
         <button
           class="primary"
           onclick={enhance}
-          disabled={!!enhanceRequest || isRecordingHere || (!transcript.length && !meeting.notes)}
+          disabled={enhancing || isRecordingHere || (!transcript.length && !meeting.notes)}
           data-testid="enhance"
         >
-          {enhanceRequest ? 'Enhancing…' : meeting.enhancedNotes ? 'Regenerate' : 'Enhance notes'}
+          {enhancing ? 'Enhancing…' : meeting.enhancedNotes ? 'Regenerate' : 'Enhance notes'}
         </button>
       </footer>
       {#if isRecordingHere && (recording.warnings.length || recording.error)}

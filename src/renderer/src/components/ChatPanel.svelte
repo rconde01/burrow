@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ChatMessage } from '../../../shared/types'
+  import { streamLlm, type LlmStream } from '../lib/llm'
   import { renderMarkdown } from '../lib/markdown'
 
   interface Props {
@@ -10,7 +11,9 @@
 
   let messages = $state<ChatMessage[]>([])
   let input = $state('')
-  let requestId = $state<string | null>(null)
+  /** True from sending a question until its answer finishes. */
+  let busy = $state(false)
+  let stream: LlmStream | undefined
   let error = $state<string | null>(null)
   let list: HTMLDivElement
 
@@ -20,31 +23,31 @@
     error = null
   })
 
-  $effect(() =>
-    window.burrow.llm.onChunk((chunk) => {
-      if (chunk.requestId !== requestId) return
-      const last = messages.at(-1)
-      if (chunk.text && last?.role === 'assistant') last.content += chunk.text
-      if (chunk.error) error = chunk.error
-      if (chunk.done) requestId = null
-      queueMicrotask(() => list?.scrollTo({ top: list.scrollHeight }))
-    }),
-  )
-
   async function send(event: SubmitEvent): Promise<void> {
     event.preventDefault()
     const question = input.trim()
-    if (!question || requestId) return
+    if (!question || busy) return
+    busy = true
     input = ''
     error = null
     messages.push({ role: 'user', content: question })
     const history = $state.snapshot(messages)
     messages.push({ role: 'assistant', content: '' })
+    const answer = messages.at(-1)!
     try {
-      requestId = await window.burrow.llm.chat(meetingId, history)
+      stream = await streamLlm(
+        () => window.burrow.llm.chat(meetingId, history),
+        (chunk) => {
+          if (chunk.text) answer.content += chunk.text
+          if (chunk.error) error = chunk.error
+          if (chunk.done) busy = false
+          queueMicrotask(() => list?.scrollTo({ top: list.scrollHeight }))
+        },
+      )
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
       messages.pop()
+      busy = false
     }
   }
 </script>
@@ -69,10 +72,8 @@
   </div>
   <form onsubmit={send}>
     <input bind:value={input} placeholder="Ask about this meeting" data-testid="chat-input" />
-    {#if requestId}
-      <button type="button" onclick={() => requestId && window.burrow.llm.cancel(requestId)}
-        >Stop</button
-      >
+    {#if busy}
+      <button type="button" onclick={() => stream?.cancel()}>Stop</button>
     {:else}
       <button class="primary" type="submit" disabled={!input.trim()}>Ask</button>
     {/if}

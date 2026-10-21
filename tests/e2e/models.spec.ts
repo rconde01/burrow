@@ -117,3 +117,38 @@ test('enhances notes with the local LLM', async () => {
   expect(meeting?.enhancedNotes).toMatch(/March/i)
   expect(meeting?.enhancedNotes).toMatch(/Priya/)
 })
+
+test('answers questions about a meeting', async () => {
+  test.skip(!existsSync(llm), `LLM not found in ${modelsDir}`)
+  test.setTimeout(600_000)
+
+  await page.evaluate(async () => {
+    const m = await window.burrow.meetings.create()
+    await window.burrow.meetings.update(m.id, { title: 'Launch sync' })
+    await window.burrow.transcript.append([
+      {
+        meetingId: m.id,
+        speaker: 'them',
+        startMs: 0,
+        endMs: 5000,
+        text: 'We agreed to ship the beta on March fourth.',
+      },
+      {
+        meetingId: m.id,
+        speaker: 'me',
+        startMs: 5000,
+        endMs: 9000,
+        text: 'Sam owns the customer email.',
+      },
+    ])
+  })
+  await page.reload()
+  await page.getByTestId('meeting-list').getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Ask' }).click()
+  await page.getByTestId('chat-input').fill('Who owns the customer email?')
+  await page.getByTestId('chat-input').press('Enter')
+  const answer = page.locator('.message.assistant').last()
+  await expect(answer).toContainText('Sam', { timeout: 540_000 })
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 120_000 })
+  console.log('answer:', await answer.textContent())
+})
