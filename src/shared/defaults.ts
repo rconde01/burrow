@@ -6,10 +6,13 @@ export interface CatalogModel {
   name: string
   description: string
   /** Hugging Face repository the files come from. */
-  repo: string
+  repo?: string
   /** Files to download, relative to the repository root. */
-  files: string[]
-  sizeBytes: number
+  files?: string[]
+  /** npm package to download and unpack instead (used for the CUDA runtime). */
+  npmPackage?: string
+  /** `${process.platform}-${process.arch}` values this applies to. Defaults to all. */
+  platforms?: string[]
   /** Transcription only: ONNX dtypes per sub-model, passed to transformers.js. */
   dtype?: Record<string, string>
   /** Transcription only: needs the WebGPU shader-f16 feature. */
@@ -28,8 +31,6 @@ const WHISPER_CONFIG_FILES = [
   'vocab.json',
 ]
 
-const MB = 1_000_000
-
 export const MODEL_CATALOG: CatalogModel[] = [
   {
     id: 'onnx-community/whisper-base.en',
@@ -42,7 +43,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
       'onnx/encoder_model.onnx',
       'onnx/decoder_model_merged_q4.onnx',
     ],
-    sizeBytes: 210 * MB,
     dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
   },
   {
@@ -56,7 +56,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
       'onnx/encoder_model.onnx',
       'onnx/decoder_model_merged_q4.onnx',
     ],
-    sizeBytes: 590 * MB,
     dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
   },
   {
@@ -70,7 +69,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
       'onnx/encoder_model_fp16.onnx',
       'onnx/decoder_model_merged_q4.onnx',
     ],
-    sizeBytes: 1610 * MB,
     dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4' },
     requiresF16: true,
   },
@@ -81,7 +79,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
     description: 'Strong summaries for its size. Recommended.',
     repo: 'unsloth/Qwen3-4B-Instruct-2507-GGUF',
     files: ['Qwen3-4B-Instruct-2507-Q4_K_M.gguf'],
-    sizeBytes: 2497 * MB,
   },
   {
     id: 'gemma-3-4b-it',
@@ -90,7 +87,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
     description: 'Good writing quality, similar size to Qwen3 4B.',
     repo: 'unsloth/gemma-3-4b-it-GGUF',
     files: ['gemma-3-4b-it-Q4_K_M.gguf'],
-    sizeBytes: 2490 * MB,
   },
   {
     id: 'llama-3.2-3b-instruct',
@@ -99,7 +95,24 @@ export const MODEL_CATALOG: CatalogModel[] = [
     description: 'Smaller and faster, for machines with less memory.',
     repo: 'bartowski/Llama-3.2-3B-Instruct-GGUF',
     files: ['Llama-3.2-3B-Instruct-Q4_K_M.gguf'],
-    sizeBytes: 2019 * MB,
+  },
+  {
+    id: 'cuda-runtime-win-x64',
+    kind: 'runtime',
+    name: 'NVIDIA CUDA runtime',
+    description:
+      'Lets the language model use CUDA on NVIDIA GPUs without installing the CUDA Toolkit. Without it, NVIDIA GPUs use Vulkan.',
+    npmPackage: '@node-llama-cpp/win-x64-cuda-ext',
+    platforms: ['win32-x64'],
+  },
+  {
+    id: 'cuda-runtime-linux-x64',
+    kind: 'runtime',
+    name: 'NVIDIA CUDA runtime',
+    description:
+      'Lets the language model use CUDA on NVIDIA GPUs without installing the CUDA Toolkit. Without it, NVIDIA GPUs use Vulkan.',
+    npmPackage: '@node-llama-cpp/linux-x64-cuda-ext',
+    platforms: ['linux-x64'],
   },
 ]
 

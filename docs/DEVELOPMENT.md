@@ -51,9 +51,17 @@ tests/
   (they skip themselves when a model is missing).
 - **Testing an installer build**: `pnpm package`, then run the e2e tests with
   `BURROW_EXECUTABLE=release/win-unpacked/Burrow.exe` (or the macOS/Linux equivalent).
-- **Installer size**: node-llama-cpp's `*-cuda-ext` packages (the bundled CUDA runtime, ~370 MB)
-  are left out. NVIDIA GPUs use CUDA when the CUDA toolkit is installed and Vulkan otherwise.
-  Remove the exclusion in `electron-builder.yml` to ship CUDA for everyone.
+- **Downloads are pinned**: `src/shared/download-manifest.json` lists every downloadable file with
+  an exact URL (Hugging Face commit, npm version), size and hash. Downloads resume with Range
+  requests and are only moved into place when the hash matches; imported files are checked too.
+  After changing `MODEL_CATALOG` or upgrading node-llama-cpp, run
+  `node scripts/pin-downloads.mjs` (a unit test fails if the CUDA runtime version drifts).
+- **CUDA runtime**: node-llama-cpp's `*-cuda-ext` package (~370 MB) is not shipped in the installer.
+  Settings offers it as a download. The LLM process redirects node-llama-cpp's import of it to the
+  downloaded copy with a `module.registerHooks` resolve hook and then asks for CUDA explicitly,
+  since node-llama-cpp only tries CUDA by itself when the CUDA Toolkit is installed.
+- **Network tests**: `BURROW_E2E_NETWORK=1 pnpm test:e2e` also runs tests that download from the
+  internet (currently the CUDA runtime).
 - **pnpm on PATH**: electron-builder runs `pnpm` itself, so `corepack pnpm` alone is not enough.
   If `corepack enable` cannot write to the Node directory, use
   `corepack enable pnpm --install-directory <a dir on PATH>`.

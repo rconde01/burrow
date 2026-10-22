@@ -18,6 +18,8 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 ## Implemented, not yet verified
 
 - macOS and Linux system audio (Chromium feature flags; see ARCHITECTURE.md)
+- CUDA through the downloadable runtime on an NVIDIA GPU (download, verification, unpacking and
+  fallback to Vulkan are verified on AMD; the CUDA path itself needs NVIDIA hardware)
 - NVIDIA / Intel / Apple GPUs. The code paths are the same (WebGPU, llama.cpp backends), but
   they have not been run on that hardware yet
 - macOS and Linux installers built by `pnpm package`

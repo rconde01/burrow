@@ -109,7 +109,10 @@ function configureMediaCapture(): void {
 void app.whenReady().then(() => {
   const userData = app.getPath('userData')
   const store = new Store(join(userData, 'burrow.db'))
-  const models = new ModelManager(process.env.BURROW_MODELS_DIR ?? join(userData, 'models'))
+  const models = new ModelManager(
+    process.env.BURROW_MODELS_DIR ?? join(userData, 'models'),
+    (url, init) => net.fetch(url, init),
+  )
   const llm = new LlmService(models, () => store.getSettings())
 
   registerModelProtocol(models.modelsDir)

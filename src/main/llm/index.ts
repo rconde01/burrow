@@ -23,6 +23,7 @@ export class LlmService {
   /** Set after the GPU runs out of memory: the most layers to offload for this session. */
   private gpuLayersCap: number | undefined
   private restarting = false
+  private reloadWhenIdle = false
 
   constructor(
     private models: ModelManager,
@@ -92,6 +93,22 @@ export class LlmService {
     this.worker = undefined
   }
 
+  /**
+   * Starts a fresh LLM process for the next request, e.g. after the CUDA runtime was installed or
+   * removed. Waits for running generations to finish first.
+   */
+  reload(): void {
+    if (this.handlers.size) {
+      this.reloadWhenIdle = true
+      return
+    }
+    this.reloadWhenIdle = false
+    this.dispose()
+    this.loaded = undefined
+    this.status.loadedModel = undefined
+    this.gpuLayersCap = undefined
+  }
+
   private ensureLocalModel(): Promise<{ contextSize: number }> {
     const modelId = this.getSettings().localLlmModelId
     const modelPath = this.models.llmPath(modelId)
@@ -128,8 +145,13 @@ export class LlmService {
 
   private ensureWorker(): UtilityProcess {
     if (this.worker) return this.worker
+    const cudaRuntimeDir = this.models.cudaRuntimeDir()
     const worker = utilityProcess.fork(join(import.meta.dirname, 'llm.js'), [], {
       serviceName: 'Burrow LLM',
+      env: {
+        ...process.env,
+        ...(cudaRuntimeDir ? { BURROW_CUDA_RUNTIME_DIR: cudaRuntimeDir } : {}),
+      },
     })
     worker.on('message', (message: WorkerResponse) => {
       if (message.type === 'chunk')
@@ -198,6 +220,7 @@ export class LlmService {
     const handler = this.handlers.get(requestId)
     this.handlers.delete(requestId)
     this.inflight.delete(requestId)
+    if (this.reloadWhenIdle && !this.handlers.size) this.reload()
     handler?.({ requestId, done: true, ...result })
   }
 

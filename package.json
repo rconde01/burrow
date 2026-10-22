@@ -57,6 +57,7 @@
   },
   "dependencies": {
     "marked": "^18.1.1",
-    "node-llama-cpp": "^3.22.2"
+    "node-llama-cpp": "^3.22.2",
+    "tar": "^7.5.22"
   }
 }

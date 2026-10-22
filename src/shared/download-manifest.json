@@ -1,0 +1,384 @@
+{
+  "onnx-community/whisper-base.en": {
+    "revision": "51eefc0af78b103839eda9e7e4f4186acc6517fe",
+    "files": [
+      {
+        "path": "added_tokens.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/added_tokens.json",
+        "size": 34604,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "560be47bea388757f8d4cc185c5d82067426cbb6361e38016dd90ddc01ab203a"
+        }
+      },
+      {
+        "path": "config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/config.json",
+        "size": 2197,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "c8a0de5ed8a083565a4319db29d0c210fda35b4d6076c2d711cae53ae00f3cb1"
+        }
+      },
+      {
+        "path": "generation_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/generation_config.json",
+        "size": 1556,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "3479b1f44a07e41db799e22599222fee5816738036def94a39841cb9cdbb4120"
+        }
+      },
+      {
+        "path": "normalizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/normalizer.json",
+        "size": 52666,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+        }
+      },
+      {
+        "path": "preprocessor_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/preprocessor_config.json",
+        "size": 339,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+        }
+      },
+      {
+        "path": "special_tokens_map.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/special_tokens_map.json",
+        "size": 2173,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "98bdf3ec5b32e31575b02f64b0a32bde7c0449075d34484a7df9bdd3cdeb9fb9"
+        }
+      },
+      {
+        "path": "tokenizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/tokenizer.json",
+        "size": 2405679,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
+        }
+      },
+      {
+        "path": "tokenizer_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/tokenizer_config.json",
+        "size": 282662,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c"
+        }
+      },
+      {
+        "path": "vocab.json",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/vocab.json",
+        "size": 999186,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f"
+        }
+      },
+      {
+        "path": "onnx/encoder_model.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/onnx/encoder_model.onnx",
+        "size": 82468078,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "1cc86302d480b061452d348638064383ab41b6f3333ddd0e423532d14edaf535"
+        }
+      },
+      {
+        "path": "onnx/decoder_model_merged_q4.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-base.en/resolve/51eefc0af78b103839eda9e7e4f4186acc6517fe/onnx/decoder_model_merged_q4.onnx",
+        "size": 123600371,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "7770ac574b71a704191ec52becac42b4a4126af26f54ed653f31c8f16af31f99"
+        }
+      }
+    ]
+  },
+  "onnx-community/whisper-small.en": {
+    "revision": "482fb8ba081b6e906f92efe103622316b2a0cc69",
+    "files": [
+      {
+        "path": "added_tokens.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/added_tokens.json",
+        "size": 34604,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "560be47bea388757f8d4cc185c5d82067426cbb6361e38016dd90ddc01ab203a"
+        }
+      },
+      {
+        "path": "config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/config.json",
+        "size": 2203,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "8825c4174cb86f94d9fa67614942f8aa17bfbbdf2fae5426d4adfd0bc5893c43"
+        }
+      },
+      {
+        "path": "generation_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/generation_config.json",
+        "size": 1956,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "5490747ca976d6b3765280a0697d66489020c2afa6e754244d9cd093e1639331"
+        }
+      },
+      {
+        "path": "normalizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/normalizer.json",
+        "size": 52666,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+        }
+      },
+      {
+        "path": "preprocessor_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/preprocessor_config.json",
+        "size": 339,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+        }
+      },
+      {
+        "path": "special_tokens_map.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/special_tokens_map.json",
+        "size": 2173,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "98bdf3ec5b32e31575b02f64b0a32bde7c0449075d34484a7df9bdd3cdeb9fb9"
+        }
+      },
+      {
+        "path": "tokenizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/tokenizer.json",
+        "size": 2405679,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
+        }
+      },
+      {
+        "path": "tokenizer_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/tokenizer_config.json",
+        "size": 282662,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c"
+        }
+      },
+      {
+        "path": "vocab.json",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/vocab.json",
+        "size": 999186,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f"
+        }
+      },
+      {
+        "path": "onnx/encoder_model.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/onnx/encoder_model.onnx",
+        "size": 352825870,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "695836adae236d456605813b548bdab33df8924587e2252d7eba01cdfeb015b3"
+        }
+      },
+      {
+        "path": "onnx/decoder_model_merged_q4.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-small.en/resolve/482fb8ba081b6e906f92efe103622316b2a0cc69/onnx/decoder_model_merged_q4.onnx",
+        "size": 233146255,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "86a8c61d69876771dda2717b6f7037deb4f55dbc54fac9d6c13520036e4ba88f"
+        }
+      }
+    ]
+  },
+  "onnx-community/whisper-large-v3-turbo": {
+    "revision": "360ebcde2559d60bb474678be3c1de9ef347d01a",
+    "files": [
+      {
+        "path": "added_tokens.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/added_tokens.json",
+        "size": 34648,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0"
+        }
+      },
+      {
+        "path": "config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/config.json",
+        "size": 1332,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "35cd83669f75bc2867f3b3a4461850392d5e308cd6ea951c3700539883c28df1"
+        }
+      },
+      {
+        "path": "generation_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/generation_config.json",
+        "size": 3897,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "16f95291d2f47c944d3c2b19390bba7965666555c1ea2a0bdc850d1fab45612f"
+        }
+      },
+      {
+        "path": "normalizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/normalizer.json",
+        "size": 52666,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+        }
+      },
+      {
+        "path": "preprocessor_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/preprocessor_config.json",
+        "size": 340,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+        }
+      },
+      {
+        "path": "special_tokens_map.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/special_tokens_map.json",
+        "size": 2186,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74"
+        }
+      },
+      {
+        "path": "tokenizer.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/tokenizer.json",
+        "size": 2480617,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"
+        }
+      },
+      {
+        "path": "tokenizer_config.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/tokenizer_config.json",
+        "size": 282843,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389"
+        }
+      },
+      {
+        "path": "vocab.json",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/vocab.json",
+        "size": 1036558,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
+        }
+      },
+      {
+        "path": "onnx/encoder_model_fp16.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/encoder_model_fp16.onnx",
+        "size": 1274342603,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "fdadc70836e6b028fd5e580417c312208dad073d2d01e509e2d127c1373399d8"
+        }
+      },
+      {
+        "path": "onnx/decoder_model_merged_q4.onnx",
+        "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/decoder_model_merged_q4.onnx",
+        "size": 334147222,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "8b933ac24074a24a1635084d06a4ed37e387ef22d980f184a5fc27418e9ceeb8"
+        }
+      }
+    ]
+  },
+  "qwen3-4b-instruct-2507": {
+    "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+    "files": [
+      {
+        "path": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "size": 2497281120,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+        }
+      }
+    ]
+  },
+  "gemma-3-4b-it": {
+    "revision": "5a3566e716d80f709ed7b79817eaf7733d2a1fce",
+    "files": [
+      {
+        "path": "gemma-3-4b-it-Q4_K_M.gguf",
+        "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q4_K_M.gguf",
+        "size": 2489894016,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19"
+        }
+      }
+    ]
+  },
+  "llama-3.2-3b-instruct": {
+    "revision": "5ab33fa94d1d04e903623ae72c95d1696f09f9e8",
+    "files": [
+      {
+        "path": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+        "url": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+        "size": 2019377696,
+        "hash": {
+          "algorithm": "sha256",
+          "digest": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+        }
+      }
+    ]
+  },
+  "cuda-runtime-win-x64": {
+    "revision": "3.22.2",
+    "files": [
+      {
+        "path": "package.tgz",
+        "url": "https://registry.npmjs.org/@node-llama-cpp/win-x64-cuda-ext/-/win-x64-cuda-ext-3.22.2.tgz",
+        "size": 184061858,
+        "hash": {
+          "algorithm": "sha512",
+          "digest": "d8c6a659589c4dff7edb107a2f93d9affd644e4a1e5f6edd5e818ccdd5956d9bef69c8d81def1c39ef2dce733fbebd111b6a1e2abec78d14b7fe0591b5f7fd50"
+        }
+      }
+    ]
+  },
+  "cuda-runtime-linux-x64": {
+    "revision": "3.22.2",
+    "files": [
+      {
+        "path": "package.tgz",
+        "url": "https://registry.npmjs.org/@node-llama-cpp/linux-x64-cuda-ext/-/linux-x64-cuda-ext-3.22.2.tgz",
+        "size": 185322246,
+        "hash": {
+          "algorithm": "sha512",
+          "digest": "63d019ac6323ce6042470587cd1c6b1dafd416dfc99a388df270a95b98d9f7f8eaaaf01f2054c48840c494079feac67f4eaf3ee9dd779d7eb9168eeb5ce8ebd5"
+        }
+      }
+    ]
+  }
+}

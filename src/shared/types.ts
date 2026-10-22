@@ -60,7 +60,8 @@ export interface Settings {
   customTemplates: Template[]
 }
 
-export type ModelKind = 'transcription' | 'llm'
+/** 'runtime' is a support library rather than a model, e.g. the CUDA runtime. */
+export type ModelKind = 'transcription' | 'llm' | 'runtime'
 
 export interface ModelInfo {
   id: string

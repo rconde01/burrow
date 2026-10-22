@@ -72,16 +72,25 @@ export function registerIpc({ store, models, llm }: Services): void {
     store.updateSettings(patch),
   )
 
+  // The LLM process picks up the CUDA runtime when it starts, so restart it after changes.
+  const afterChange = (id: string): void => {
+    if (models.find(id).kind === 'runtime') llm.reload()
+  }
+
   ipcMain.handle(Channels.modelsList, () => models.list())
-  ipcMain.handle(Channels.modelsDownload, (_e, id: string) =>
-    models.download(id, (progress) => broadcast(Channels.modelsProgress, progress)),
-  )
+  ipcMain.handle(Channels.modelsDownload, async (_e, id: string) => {
+    await models.download(id, (progress) => broadcast(Channels.modelsProgress, progress))
+    afterChange(id)
+  })
   ipcMain.handle(Channels.modelsCancel, (_e, id: string) => models.cancel(id))
-  ipcMain.handle(Channels.modelsRemove, (_e, id: string) => models.remove(id))
+  ipcMain.handle(Channels.modelsRemove, async (_e, id: string) => {
+    await models.remove(id)
+    afterChange(id)
+  })
   ipcMain.handle(Channels.modelsImport, async (event, id: string) => {
     const window = BrowserWindow.fromWebContents(event.sender)
     const options = {
-      title: `Choose the folder containing ${models.find(id).name}`,
+      title: `Choose the folder containing the ${models.find(id).name} files`,
       properties: ['openDirectory' as const],
     }
     const result = window
@@ -89,6 +98,7 @@ export function registerIpc({ store, models, llm }: Services): void {
       : await dialog.showOpenDialog(options)
     if (result.canceled || !result.filePaths[0]) return false
     await models.importFromFolder(id, result.filePaths[0])
+    afterChange(id)
     return true
   })
 

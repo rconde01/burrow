@@ -9,6 +9,7 @@
   let models = $state<ModelInfo[]>([])
   let progress = $state<Record<string, DownloadProgress>>({})
   let gpu = $state('Checking…')
+  let hasNvidia = $state(false)
   let llmStatus = $state<LlmStatusInfo | null>(null)
   let error = $state<string | null>(null)
 
@@ -25,6 +26,7 @@
 
   async function detectGpu(): Promise<void> {
     const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' })
+    hasNvidia = adapter?.info.vendor === 'nvidia'
     gpu = adapter
       ? `${describeAdapter(adapter)}${adapter.features.has('shader-f16') ? ' · fp16' : ''}`
       : 'WebGPU unavailable, transcription will use the CPU'
@@ -94,10 +96,12 @@
   }
 </script>
 
-{#snippet modelRow(model: ModelInfo, selected: boolean, select: () => void)}
-  <li class="model" class:selected>
+{#snippet modelRow(model: ModelInfo, selected: boolean, select?: () => void)}
+  <li class="model" class:selected data-testid="model-{model.id}">
     <label>
-      <input type="radio" checked={selected} onchange={select} disabled={!model.installed} />
+      {#if select}
+        <input type="radio" checked={selected} onchange={select} disabled={!model.installed} />
+      {/if}
       <span>
         <strong>{model.name}</strong>
         <span class="muted">· {formatBytes(model.sizeBytes)}</span>
@@ -234,6 +238,19 @@
             )}
           {/each}
         </ul>
+        {#if models.some((m) => m.kind === 'runtime')}
+          <h3>GPU acceleration</h3>
+          {#if hasNvidia}
+            <p class="muted">
+              An NVIDIA GPU was detected. The CUDA runtime is usually faster than Vulkan.
+            </p>
+          {/if}
+          <ul>
+            {#each models.filter((m) => m.kind === 'runtime') as model (model.id)}
+              {@render modelRow(model, false)}
+            {/each}
+          </ul>
+        {/if}
       {:else}
         <div class="field">
           <label for="base-url">Server URL</label>
@@ -271,6 +288,10 @@
   h1 {
     font-size: 24px;
     margin: 0 0 8px;
+  }
+  h3 {
+    font-size: 14px;
+    margin: 20px 0 4px;
   }
   h2 {
     font-size: 16px;
