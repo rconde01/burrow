@@ -21,7 +21,8 @@ locked-down machines.
 - **Ask**: chat with a meeting ("what did we decide about pricing?")
 - Full-text search across titles, notes and transcripts
 - Echo filtering, so remote speech picked up by your mic on speakers is not transcribed twice
-- Copy notes as rich text for email, docs or chat
+- Notes are Markdown: copy them (as Markdown or rich text) or export a `.md` file. Action items
+  are checklists
 - Built-in llama.cpp runtime (Metal / CUDA / Vulkan / CPU), or any OpenAI-compatible local
   server such as Ollama or LM Studio
 

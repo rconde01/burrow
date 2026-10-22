@@ -13,6 +13,9 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
   the layers on the GPU (here 18/37) and retries, down to CPU only. ~20 s for a short meeting
 - No network requests from the app apart from model downloads
 - Windows installer (`pnpm package`, ~308 MB): the e2e suite passes against the packaged app
+- Notes stored as Markdown, with checklists, Copy and Export to `.md`
+- Downloads pinned to exact commits with SHA-256/512 checks and resume; optional CUDA runtime
+  download
 - Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified
@@ -30,6 +33,6 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - Meeting detection: prompt to start recording when a call app starts using the mic
 - Calendar: import a local `.ics` file or URL for meeting titles and attendees
 - Speaker diarization within "Them" (currently everyone remote is one speaker)
-- Export to Markdown files; optional folder sync of notes as Markdown
+- Optional folder sync of notes as Markdown files
 - Optional encryption at rest for the database
 - Auto-update (via a self-hosted or internal update feed, never a cloud service)

@@ -12,7 +12,7 @@ for locked-down environments.
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shell         | Electron, built with `electron-vite`, packaged by `electron-builder`                                                                                       |
 | UI            | Svelte 5 + TypeScript                                                                                                                                      |
-| Notes editor  | TipTap (ProseMirror)                                                                                                                                       |
+| Notes editor  | TipTap with its Markdown extension                                                                                                                         |
 | Storage       | SQLite (`node:sqlite`, built into Electron's Node, no native rebuild)                                                                                      |
 | Transcription | Whisper via `@huggingface/transformers` in a Web Worker, WebGPU with WASM fallback                                                                         |
 | LLM           | `node-llama-cpp` (prebuilt Metal / CUDA / Vulkan / CPU binaries) in an Electron utility process, or any OpenAI-compatible local server (Ollama, LM Studio) |
@@ -82,7 +82,8 @@ after a Vulkan out-of-memory error, the device is not reliably usable within the
 
 Everything lives under Electron's `userData` directory:
 
-- `burrow.db`: SQLite database
-- `models/`: Whisper (ONNX) and LLM (GGUF) models
+- `burrow.db`: SQLite database. Notes (yours and the enhanced ones) are stored as Markdown; the
+  search index holds a copy with the syntax stripped. Schema changes use `PRAGMA user_version`
+- `models/`: Whisper (ONNX) and LLM (GGUF) models, plus the optional CUDA runtime in `runtime/`
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for setup and scripts.
