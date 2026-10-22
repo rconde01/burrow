@@ -1,5 +1,4 @@
 import type { ChatMessage, Meeting, Template, TranscriptSegment } from '../shared/types'
-import { htmlToText } from './db'
 
 /** Rough characters-per-token ratio, used to keep prompts inside the context window. */
 const CHARS_PER_TOKEN = 4
@@ -43,13 +42,13 @@ export function buildEnhancePrompt(
   template: Template,
   contextTokens: number,
 ): Prompt {
-  const notes = htmlToText(meeting.notes).trim()
+  const notes = meeting.notes.trim()
   const system = `You are an expert note-taker. You turn a person's rough meeting notes and the meeting transcript into clear, well-organised notes.
 
 Rules:
 - The user's own notes show what they care about. Every point in them must appear in your output, expanded with relevant detail from the transcript.
 - Add other important points from the transcript.
-- "Me" in the transcript is the user; "Them" is everyone else on the call.
+- "Me" in the transcript is the user; "Them" is everyone else on the call. Never write "Me" or "Them" in the notes: use names when known, otherwise phrase it neutrally.
 - Be concise. Use short bullet points. Do not invent facts that are not in the notes or transcript.
 - Output GitHub-flavoured Markdown only, with no preamble or closing remarks.
 
@@ -78,7 +77,7 @@ export function buildChatPrompt(
   history: ChatMessage[],
   contextTokens: number,
 ): Prompt {
-  const notes = htmlToText(meeting.enhancedNotes ?? meeting.notes)
+  const notes = meeting.enhancedNotes ?? meeting.notes
   const historyChars = history.reduce((n, m) => n + m.content.length, 0)
   const transcriptText = fitTranscript(
     formatTranscript(transcript),

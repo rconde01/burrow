@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { DatabaseSync } from 'node:sqlite'
 import { MATCH_END, MATCH_START, Store } from '../../src/main/db'
 
 let dir: string
@@ -20,15 +21,15 @@ test.afterEach(() => {
 test('creates, updates and lists meetings newest first', () => {
   const a = store.createMeeting('general')
   const b = store.createMeeting('standup')
-  store.updateMeeting(a.id, { title: 'Planning', notes: '<p>Budget</p>' })
+  store.updateMeeting(a.id, { title: 'Planning', notes: '- Budget' })
   const list = store.listMeetings()
   expect(list.map((m) => m.id).sort()).toEqual([a.id, b.id].sort())
-  expect(store.getMeeting(a.id)).toMatchObject({ title: 'Planning', notes: '<p>Budget</p>' })
+  expect(store.getMeeting(a.id)).toMatchObject({ title: 'Planning', notes: '- Budget' })
 })
 
 test('searches titles, notes and transcripts', () => {
   const m = store.createMeeting('general')
-  store.updateMeeting(m.id, { title: 'Roadmap review', notes: '<p>Hiring plan</p>' })
+  store.updateMeeting(m.id, { title: 'Roadmap review', notes: '- **Hiring** plan' })
   store.appendTranscript([
     {
       meetingId: m.id,
@@ -60,4 +61,23 @@ test('settings merge over defaults', () => {
     llmProvider: 'openai-compatible',
     captureSystemAudio: true,
   })
+})
+
+test('migrates HTML notes from older databases to Markdown', () => {
+  const m = store.createMeeting('general')
+  store.close()
+  // Simulate a version 0 database, which stored HTML.
+  const raw = new DatabaseSync(join(dir, 'test.db'))
+  raw
+    .prepare('UPDATE meetings SET notes = ?, enhanced_notes = ? WHERE id = ?')
+    .run('<p>Budget <strong>Q3</strong></p>', '<h2>Summary</h2><p>Done</p>', m.id)
+  raw.exec('PRAGMA user_version = 0')
+  raw.close()
+
+  store = new Store(join(dir, 'test.db'))
+  expect(store.getMeeting(m.id)).toMatchObject({
+    notes: 'Budget **Q3**',
+    enhancedNotes: '## Summary\n\nDone',
+  })
+  expect(store.listMeetings('budget')).toHaveLength(1)
 })

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { htmlToText, toFtsQuery } from '../../src/main/db'
+import { htmlToMarkdown, markdownToText, toFtsQuery } from '../../src/main/db'
 import { fitTranscript, formatTranscript } from '../../src/main/prompts'
+import { tidyMarkdown } from '../../src/shared/markdown'
 import { cleanTranscript } from '../../src/renderer/src/lib/transcription/clean'
 import { snippetToHtml } from '../../src/renderer/src/lib/format'
 
@@ -18,8 +19,20 @@ test('toFtsQuery prefix-matches each word and strips quotes', () => {
   expect(toFtsQuery('   ')).toBe('')
 })
 
-test('htmlToText keeps line structure and decodes entities', () => {
-  expect(htmlToText('<p>A &amp; B</p><ul><li>one</li><li>two</li></ul>')).toBe('A & B\none\ntwo\n')
+test('htmlToMarkdown converts old TipTap HTML notes', () => {
+  expect(
+    htmlToMarkdown(
+      '<h2>Plan</h2><p>A &amp; <strong>B</strong></p><ul><li><p>one</p></li><li><p><em>two</em></p></li></ul><ol><li><p>first</p></li><li><p>second</p></li></ol>',
+    ),
+  ).toBe('## Plan\n\nA & **B**\n\n- one\n- *two*\n\n1. first\n2. second')
+})
+
+test('markdownToText strips syntax for the search index', () => {
+  expect(
+    markdownToText(
+      '## Action items\n- [ ] **Sam**: send the [email](https://x.test)\n1. `ship` it',
+    ),
+  ).toBe('Action items\nSam: send the email\nship it')
 })
 
 test('fitTranscript keeps the start and end of long transcripts', () => {
@@ -44,4 +57,8 @@ test('snippetToHtml escapes content but keeps match highlighting', () => {
   expect(snippetToHtml('<b>\u0001road\u0002map</b>')).toBe(
     '&#60;b&#62;<mark>road</mark>map&#60;/b&#62;',
   )
+})
+
+test('tidyMarkdown removes trailing spaces that would become hard line breaks', () => {
+  expect(tidyMarkdown('## Points\n- one  \n- two\t\n\n')).toBe('## Points\n- one\n- two')
 })

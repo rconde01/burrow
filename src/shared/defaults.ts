@@ -124,7 +124,7 @@ export const TEMPLATES: Template[] = [
 ## Summary
 ## Key points
 ## Decisions
-## Action items (with owners when mentioned)`,
+## Action items (as a "- [ ]" checklist, with owners when mentioned)`,
   },
   {
     id: 'one-on-one',
@@ -133,7 +133,7 @@ export const TEMPLATES: Template[] = [
 ## Updates
 ## Discussion
 ## Feedback
-## Action items (with owners when mentioned)`,
+## Action items (as a "- [ ]" checklist, with owners when mentioned)`,
   },
   {
     id: 'standup',
@@ -152,7 +152,7 @@ Finish with a short "## Follow-ups" section if any were raised.`,
 ## Needs and pain points
 ## Feedback on our product
 ## Objections and concerns
-## Next steps (with owners when mentioned)`,
+## Next steps (as a "- [ ]" checklist, with owners when mentioned)`,
   },
   {
     id: 'interview',

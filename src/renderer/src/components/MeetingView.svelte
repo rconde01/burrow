@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Meeting, Template, TranscriptSegment } from '../../../shared/types'
+  import { tidyMarkdown } from '../../../shared/markdown'
   import { escapeHtml, formatClock } from '../lib/format'
   import { streamLlm } from '../lib/llm'
-  import { renderMarkdown } from '../lib/markdown'
   import { recording } from '../lib/recording.svelte'
   import ChatPanel from './ChatPanel.svelte'
   import Editor from './Editor.svelte'
@@ -123,8 +123,7 @@
           if (chunk.error) error = chunk.error
           if (chunk.done) {
             // Show the result straight away; the saved copy arrives via onChanged.
-            if (!chunk.error && streamed.trim())
-              target.enhancedNotes = renderMarkdown(streamed.trim())
+            if (!chunk.error && streamed.trim()) target.enhancedNotes = tidyMarkdown(streamed)
             else if (!target.enhancedNotes) view = 'notes'
             enhancing = false
           }
@@ -138,17 +137,29 @@
   }
 
   let copied = $state(false)
+  let editor: Editor | undefined = $state()
 
-  /** Copies the visible notes as rich text (for docs and email) with a plain-text fallback. */
+  /** The visible notes as a Markdown document with the title as its heading. */
+  function visibleMarkdown(): { title: string; markdown: string } {
+    const title = meeting?.title || 'Untitled meeting'
+    const body = (view === 'notes' ? meeting?.notes : meeting?.enhancedNotes) ?? ''
+    return { title, markdown: `# ${title}\n\n${body.trim()}\n` }
+  }
+
+  /** Copies the visible notes as Markdown text, with HTML for apps that paste rich text. */
   async function copyNotes(): Promise<void> {
-    const editor = document.querySelector<HTMLElement>('.body .ProseMirror')
-    if (!editor || !meeting) return
-    const title = meeting.title || 'Untitled meeting'
-    const html = `<h1>${escapeHtml(title)}</h1>${editor.innerHTML}`
-    const text = `${title}\n\n${editor.innerText}`
-    await window.burrow.copy(html, text)
+    if (!meeting || !editor) return
+    const { title, markdown } = visibleMarkdown()
+    await window.burrow.copy(`<h1>${escapeHtml(title)}</h1>${editor.getHTML()}`, markdown)
     copied = true
     setTimeout(() => (copied = false), 1500)
+  }
+
+  async function exportNotes(): Promise<void> {
+    if (!meeting) return
+    const { title, markdown } = visibleMarkdown()
+    const suffix = view === 'enhanced' ? '' : ' (my notes)'
+    await window.burrow.saveMarkdown(`${title}${suffix}.md`, markdown)
   }
 
   async function remove(): Promise<void> {
@@ -157,9 +168,7 @@
     ondeleted()
   }
 
-  const enhancedHtml = $derived(
-    enhancing ? renderMarkdown(streamed) : (meeting?.enhancedNotes ?? ''),
-  )
+  const enhancedMarkdown = $derived(enhancing ? streamed : (meeting?.enhancedNotes ?? ''))
 </script>
 
 {#if meeting}
@@ -213,6 +222,9 @@
             <button class="ghost" onclick={copyNotes} data-testid="copy-notes">
               {copied ? 'Copied' : 'Copy'}
             </button>
+            <button class="ghost" onclick={exportNotes} title="Save as a Markdown file">
+              Export
+            </button>
             <button class="ghost muted" onclick={remove} disabled={isRecordingHere}>Delete</button>
           </span>
         </div>
@@ -224,16 +236,18 @@
         {#key `${meeting.id}:${view}`}
           {#if view === 'notes'}
             <Editor
+              bind:this={editor}
               content={meeting.notes}
               placeholder="Write notes… Burrow will flesh them out from the transcript."
-              onchange={(html) => save({ notes: html })}
+              onchange={(markdown) => save({ notes: markdown })}
               testId="notes-editor"
             />
           {:else}
             <Editor
-              content={enhancedHtml}
+              bind:this={editor}
+              content={enhancedMarkdown}
               editable={!enhancing}
-              onchange={(html) => save({ enhancedNotes: html })}
+              onchange={(markdown) => save({ enhancedNotes: markdown })}
               testId="enhanced-editor"
             />
           {/if}

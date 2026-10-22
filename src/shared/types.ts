@@ -17,9 +17,9 @@ export interface Meeting {
   title: string
   createdAt: number
   updatedAt: number
-  /** The user's own notes, as TipTap HTML. */
+  /** The user's own notes, as Markdown. */
   notes: string
-  /** LLM-enhanced notes, as HTML rendered from the model's Markdown. Null until generated. */
+  /** LLM-enhanced notes, as Markdown. Null until generated. */
   enhancedNotes: string | null
   templateId: string
 }

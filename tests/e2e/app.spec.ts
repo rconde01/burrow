@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -94,7 +94,7 @@ test('copies notes as rich and plain text', async () => {
       html: await (await item.getType('text/html')).text(),
     }
   })
-  expect(clipboard.text).toBe('Sync\n\nShip it')
+  expect(clipboard.text).toBe('# Sync\n\nShip it\n')
   expect(clipboard.html).toContain('<h1>Sync</h1>')
 })
 
@@ -114,4 +114,34 @@ test('custom templates can be created and chosen for a meeting', async () => {
   const meetings = await page.evaluate(() => window.burrow.meetings.list())
   const saved = await page.evaluate((id) => window.burrow.meetings.get(id), meetings[0].id)
   expect(saved?.templateId).toBe(templateId)
+})
+
+test('stores notes as Markdown and exports them', async () => {
+  await page.getByTestId('new-meeting').click()
+  await page.getByTestId('meeting-title').fill('Planning')
+  await page.getByTestId('notes-editor').click()
+  // The editor's Markdown shortcuts: "## " makes a heading, "- " a list, "[ ] " a task.
+  await page.keyboard.type('## Agenda')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('- Budget **Q3**')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Hiring')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('[ ] Send recap')
+  await page.waitForTimeout(800)
+
+  const id = (await page.evaluate(() => window.burrow.meetings.list()))[0].id
+  const saved = await page.evaluate((meetingId) => window.burrow.meetings.get(meetingId), id)
+  expect(saved?.notes).toBe('## Agenda\n\n- Budget **Q3**\n- Hiring\n\n- [ ] Send recap')
+  await expect(page.getByTestId('notes-editor').locator('input[type=checkbox]')).toHaveCount(1)
+
+  const file = join(userData, 'export.md')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as never
+  }, file)
+  await page.getByRole('button', { name: 'Export' }).click()
+  await expect
+    .poll(() => existsSync(file) && readFileSync(file, 'utf8'))
+    .toBe('# Planning\n\n## Agenda\n\n- Budget **Q3**\n- Hiring\n\n- [ ] Send recap\n')
 })

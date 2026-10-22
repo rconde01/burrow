@@ -64,16 +64,62 @@ function toMeeting(row: MeetingRow): Meeting {
   }
 }
 
-export function htmlToText(html: string): string {
-  return html
-    .replace(/<(br|\/p|\/li|\/h\d)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
+function decodeEntities(text: string): string {
+  return text
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&')
+}
+
+/**
+ * Converts the HTML that earlier versions stored (TipTap output: paragraphs, headings, lists,
+ * bold, italic) to Markdown. Only used to migrate old databases.
+ */
+export function htmlToMarkdown(html: string): string {
+  /** Open lists, innermost last, with the next number for ordered ones. */
+  const lists: { ordered: boolean; next: number }[] = []
+  let out = ''
+  for (const token of html.split(/(<[^>]+>)/)) {
+    const tag = /^<(\/?)(\w+)/.exec(token)
+    if (!tag) {
+      out += token
+      continue
+    }
+    const closing = tag[1] === '/'
+    const name = tag[2].toLowerCase()
+    if (/^h[1-6]$/.test(name)) out += closing ? '\n\n' : `${'#'.repeat(Number(name[1]))} `
+    else if (name === 'strong' || name === 'b') out += '**'
+    else if (name === 'em' || name === 'i') out += '*'
+    else if (name === 'ul' || name === 'ol') {
+      if (closing) {
+        lists.pop()
+        if (!lists.length) out += '\n'
+      } else lists.push({ ordered: name === 'ol', next: 1 })
+    } else if (name === 'li') {
+      const list = lists.at(-1)
+      if (closing) out += '\n'
+      else if (list) {
+        out += '  '.repeat(lists.length - 1) + (list.ordered ? `${list.next++}. ` : '- ')
+      }
+    } else if (name === 'p' && closing && !lists.length) out += '\n\n'
+    else if (name === 'br') out += '\n'
+  }
+  return decodeEntities(out)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/** Strips Markdown syntax, for the search index and its snippets. */
+export function markdownToText(markdown: string): string {
+  return markdown
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|\*|_|~~|`)/g, '')
+    .replace(/^\s*>\s?/gm, '')
 }
 
 /** Turns free text into an FTS5 query that prefix-matches every word. */
@@ -93,6 +139,36 @@ export class Store {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
     this.db.exec(SCHEMA)
+    this.migrate()
+  }
+
+  /** Schema changes, tracked with SQLite's user_version. */
+  private migrate(): void {
+    const { user_version: version } = this.db.prepare('PRAGMA user_version').get() as {
+      user_version: number
+    }
+    if (version < 1) {
+      // Version 1: notes are stored as Markdown instead of HTML.
+      const rows = this.db.prepare('SELECT id, notes, enhanced_notes FROM meetings').all() as {
+        id: string
+        notes: string
+        enhanced_notes: string | null
+      }[]
+      const update = this.db.prepare(
+        'UPDATE meetings SET notes = ?, enhanced_notes = ? WHERE id = ?',
+      )
+      const isHtml = (text: string | null): text is string => !!text && /^\s*</.test(text)
+      for (const row of rows) {
+        if (!isHtml(row.notes) && !isHtml(row.enhanced_notes)) continue
+        update.run(
+          isHtml(row.notes) ? htmlToMarkdown(row.notes) : row.notes,
+          isHtml(row.enhanced_notes) ? htmlToMarkdown(row.enhanced_notes) : row.enhanced_notes,
+          row.id,
+        )
+        this.refreshSearchIndex(row.id)
+      }
+      this.db.exec('PRAGMA user_version = 1')
+    }
   }
 
   close(): void {
@@ -243,8 +319,8 @@ export class Store {
       .run(
         meetingId,
         meeting.title,
-        htmlToText(meeting.notes),
-        meeting.enhancedNotes ?? '',
+        markdownToText(meeting.notes),
+        markdownToText(meeting.enhancedNotes ?? ''),
         transcript,
       )
   }

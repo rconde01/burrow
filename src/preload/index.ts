@@ -10,6 +10,7 @@ function subscribe<T>(channel: string, listener: (value: T) => void): () => void
 const api: BurrowApi = {
   platform: process.platform,
   copy: (html, text) => ipcRenderer.invoke(Channels.clipboardWrite, html, text),
+  saveMarkdown: (name, markdown) => ipcRenderer.invoke(Channels.saveMarkdown, name, markdown),
   meetings: {
     list: (query) => ipcRenderer.invoke(Channels.meetingsList, query),
     get: (id) => ipcRenderer.invoke(Channels.meetingsGet, id),

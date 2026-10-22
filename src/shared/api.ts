@@ -26,6 +26,8 @@ export interface BurrowApi {
   platform: string
   /** Writes rich text with a plain-text fallback to the system clipboard. */
   copy(html: string, text: string): Promise<void>
+  /** Asks where to save, then writes a Markdown file. Resolves false if cancelled. */
+  saveMarkdown(suggestedName: string, markdown: string): Promise<boolean>
   meetings: {
     list(query?: string): Promise<MeetingSummary[]>
     get(id: string): Promise<Meeting | null>
@@ -92,6 +94,7 @@ export const Channels = {
   llmStatus: 'llm:status',
   llmChunk: 'llm:chunk',
   clipboardWrite: 'clipboard:write',
+  saveMarkdown: 'file:save-markdown',
 } as const
 
 export const MODEL_PROTOCOL = 'burrow-model'

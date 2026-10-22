@@ -1,4 +1,4 @@
-import { marked } from 'marked'
+import { writeFile } from 'node:fs/promises'
 import {
   BrowserWindow,
   clipboard,
@@ -9,6 +9,7 @@ import {
 } from 'electron'
 import { Channels } from '../shared/api'
 import { TEMPLATES } from '../shared/defaults'
+import { tidyMarkdown } from '../shared/markdown'
 import type {
   ChatMessage,
   LlmChunk,
@@ -63,6 +64,20 @@ export function registerIpc({ store, models, llm }: Services): void {
   )
 
   ipcMain.handle(Channels.templatesList, () => allTemplates(store.getSettings()))
+  ipcMain.handle(Channels.saveMarkdown, async (event, name: string, markdown: string) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options = {
+      // Characters that are not allowed in file names on Windows.
+      defaultPath: name.replace(/[<>:"/\\|?*]/g, '-'),
+      filters: [{ name: 'Markdown', extensions: ['md'] }],
+    }
+    const result = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return false
+    await writeFile(result.filePath, markdown, 'utf8')
+    return true
+  })
   ipcMain.handle(Channels.clipboardWrite, (_e, html: string, text: string) =>
     clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': text })]),
   )
@@ -118,9 +133,7 @@ export function registerIpc({ store, models, llm }: Services): void {
     const requestId = llm.stream(prompt, (chunk) => {
       if (chunk.text) text += chunk.text
       if (chunk.done && !chunk.error && text.trim()) {
-        const updated = store.updateMeeting(meetingId, {
-          enhancedNotes: marked.parse(text.trim(), { async: false }),
-        })
+        const updated = store.updateMeeting(meetingId, { enhancedNotes: tidyMarkdown(text) })
         broadcast(Channels.meetingsChanged, meetingId)
         if (updated && !updated.title.trim()) {
           // Name untitled meetings once their notes exist.
