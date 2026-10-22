@@ -17,8 +17,9 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - Downloads pinned to exact commits with SHA-256/512 checks and resume; optional CUDA runtime
   download
 - Re-transcription after recording with a larger Whisper model, replacing the live transcript
-  and deleting the saved audio. Whisper Small re-transcribed a short recording in ~5 s
-  including a 3.5 s model load
+  and deleting the saved audio. A ~15 s test recording took ~5 s with Whisper Small and
+  ~12 s with Whisper Large v3 Turbo, model load included. Not yet measured on hour-long
+  meetings
 - Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified
