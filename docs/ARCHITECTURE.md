@@ -69,6 +69,18 @@ shows a warning.
 Mic and system audio are transcribed as separate streams, which gives "Me" and "Them"
 speaker labels without diarization.
 
+### Re-transcribing after the meeting
+
+Live transcription has to keep up in real time, which limits the model size, and on integrated
+GPUs it shares memory with everything else. With **After recording** set in Settings, Burrow
+also saves each speaker's audio (16 kHz 16-bit PCM, about 115 MB per hour for both tracks) to
+`audio/<meeting>/<session start>-<speaker>.pcm` while it records. When recording stops it loads
+the larger model, runs the same VAD and echo filter over the saved audio (with utterances up to
+28 s, close to Whisper's 30 s window), replaces that session's live segments in one transaction,
+and deletes the audio. Enhance waits for it; **Skip** stops it and keeps the audio, and starting
+another recording does the same. Meetings with leftover audio (skipped, failed or interrupted by
+quitting) offer **Improve transcript** and **Delete audio**. Deleting a meeting deletes its audio.
+
 ### GPU memory
 
 Integrated GPUs (AMD APUs, Intel, Apple Silicon) share system memory, so llama.cpp's estimates
@@ -84,6 +96,7 @@ Everything lives under Electron's `userData` directory:
 
 - `burrow.db`: SQLite database. Notes (yours and the enhanced ones) are stored as Markdown; the
   search index holds a copy with the syntax stripped. Schema changes use `PRAGMA user_version`
+- `audio/`: recordings waiting to be re-transcribed, when that is enabled (deleted afterwards)
 - `models/`: Whisper (ONNX) and LLM (GGUF) models, plus the optional CUDA runtime in `runtime/`
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for setup and scripts.

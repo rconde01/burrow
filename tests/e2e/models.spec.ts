@@ -23,6 +23,13 @@ const whisper = join(
   'onnx',
   'decoder_model_merged_q4.onnx',
 )
+const whisperSmall = join(
+  modelsDir,
+  'onnx-community',
+  'whisper-small.en',
+  'onnx',
+  'decoder_model_merged_q4.onnx',
+)
 const llm = join(modelsDir, 'llm', 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf')
 const speech = resolve('tests/fixtures/speech.wav')
 
@@ -62,6 +69,47 @@ test('transcribes microphone audio live', async () => {
   await page.getByTestId('record').click()
   await expect(page.getByTestId('record')).toContainText('Resume', { timeout: 60_000 })
   console.log('transcript:', await transcript.textContent())
+})
+
+test('re-transcribes the saved audio with a larger model after recording', async () => {
+  test.skip(
+    !existsSync(whisper) || !existsSync(whisperSmall),
+    `Whisper models not found in ${modelsDir}`,
+  )
+  test.setTimeout(300_000)
+  await page.evaluate(() =>
+    window.burrow.settings.update({
+      refineTranscriptionModelId: 'onnx-community/whisper-small.en',
+    }),
+  )
+
+  await page.getByTestId('new-meeting').click()
+  await page.getByTestId('record').click()
+  const transcript = page.getByTestId('transcript')
+  await expect(transcript).toContainText(/beta/i, { timeout: 120_000 })
+  const meetingId = (await page.evaluate(() => window.burrow.meetings.list()))[0].id
+  const audio = await page.evaluate((id) => window.burrow.audio.sessions(id), meetingId)
+  expect(audio[0].tracks[0].samples).toBeGreaterThan(0)
+
+  await page.getByTestId('record').click()
+  const live = await page.evaluate((id) => window.burrow.transcript.list(id), meetingId)
+  await expect(page.getByTestId('refine-status')).toBeVisible({ timeout: 60_000 })
+  const started = Date.now()
+  await expect(page.getByTestId('refine-status')).toBeHidden({ timeout: 240_000 })
+  console.log(
+    `refined ${audio[0].tracks[0].samples / 16000} s of audio in ${Date.now() - started} ms`,
+  )
+
+  const refined = await page.evaluate((id) => window.burrow.transcript.list(id), meetingId)
+  console.log('live:', live.map((s) => s.text).join(' | '))
+  console.log('refined:', refined.map((s) => s.text).join(' | '))
+  expect(refined.length).toBeGreaterThan(0)
+  expect(refined.map((s) => s.text).join(' ')).toMatch(/beta/i)
+  // Every live segment was replaced, and the audio is gone.
+  expect(refined.filter((s) => live.some((l) => l.id === s.id))).toEqual([])
+  expect(await page.evaluate((id) => window.burrow.audio.sessions(id), meetingId)).toEqual([])
+  await expect(transcript).toContainText(refined[0].text)
+  await expect(page.getByTestId('saved-audio')).toBeHidden()
 })
 
 test('enhances notes with the local LLM', async () => {

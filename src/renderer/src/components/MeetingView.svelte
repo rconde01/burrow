@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Meeting, Template, TranscriptSegment } from '../../../shared/types'
+  import type { AudioSession, Meeting, Template, TranscriptSegment } from '../../../shared/types'
   import { tidyMarkdown } from '../../../shared/markdown'
   import { escapeHtml, formatClock } from '../lib/format'
   import { streamLlm } from '../lib/llm'
@@ -26,8 +26,16 @@
   let streamed = $state('')
   let error = $state<string | null>(null)
 
-  const isRecordingHere = $derived(recording.meetingId === meetingId)
-  const busyElsewhere = $derived(recording.status !== 'idle' && !isRecordingHere)
+  let savedAudio = $state<AudioSession[]>([])
+
+  const refiningHere = $derived(
+    recording.status === 'refining' && recording.meetingId === meetingId,
+  )
+  const isRecordingHere = $derived(recording.meetingId === meetingId && !refiningHere)
+  // Refining another meeting does not block recording: starting stops it, keeping its audio.
+  const busyElsewhere = $derived(
+    recording.status !== 'idle' && recording.status !== 'refining' && !isRecordingHere,
+  )
 
   async function load(id: string): Promise<void> {
     const [m, t] = await Promise.all([
@@ -54,6 +62,31 @@
       if (segment.meetingId === meetingId) transcript.push(segment)
     }),
   )
+
+  $effect(() =>
+    recording.onTranscriptReplaced((id) => {
+      if (id === meetingId)
+        void window.burrow.transcript.list(id).then((t) => id === meetingId && (transcript = t))
+    }),
+  )
+
+  // Audio is saved while recording and deleted once refined, so check again as that changes.
+  $effect(() => {
+    void recording.status
+    const id = meetingId
+    void window.burrow.audio.sessions(id).then((a) => {
+      if (id === meetingId) savedAudio = a
+    })
+  })
+
+  async function improveTranscript(): Promise<void> {
+    await recording.refine(meetingId, await window.burrow.settings.get())
+  }
+
+  async function discardAudio(): Promise<void> {
+    await window.burrow.audio.discard(meetingId)
+    savedAudio = []
+  }
 
   $effect(() =>
     window.burrow.meetings.onChanged((id) => {
@@ -260,8 +293,8 @@
           class:active={isRecordingHere}
           onclick={toggleRecording}
           disabled={busyElsewhere ||
-            recording.status === 'loading-model' ||
-            recording.status === 'finishing'}
+            (isRecordingHere &&
+              (recording.status === 'loading-model' || recording.status === 'finishing'))}
           data-testid="record"
         >
           <span class="dot"></span>
@@ -303,12 +336,34 @@
         <button
           class="primary"
           onclick={enhance}
-          disabled={enhancing || isRecordingHere || (!transcript.length && !meeting.notes)}
+          disabled={enhancing ||
+            isRecordingHere ||
+            refiningHere ||
+            (!transcript.length && !meeting.notes)}
+          title={refiningHere ? 'Waiting for the improved transcript' : undefined}
           data-testid="enhance"
         >
           {enhancing ? 'Enhancing…' : meeting.enhancedNotes ? 'Regenerate' : 'Enhance notes'}
         </button>
       </footer>
+      {#if refiningHere}
+        <div class="refine" data-testid="refine-status">
+          <span>
+            Improving the transcript with {recording.refineModel}�
+            {Math.round(recording.refineProgress * 100)}%
+          </span>
+          <progress max="1" value={recording.refineProgress}></progress>
+          <button class="ghost" onclick={() => recording.stopRefining()}>Skip</button>
+        </div>
+      {:else if savedAudio.length && !isRecordingHere}
+        <div class="refine" data-testid="saved-audio">
+          <span class="muted">This meeting's audio is saved but not yet re-transcribed.</span>
+          <button onclick={improveTranscript} disabled={recording.status !== 'idle'}>
+            Improve transcript
+          </button>
+          <button class="ghost" onclick={discardAudio}>Delete audio</button>
+        </div>
+      {/if}
       {#if isRecordingHere && (recording.warnings.length || recording.error)}
         <div class="warnings">
           {#each recording.warnings as w (w)}<p class="muted">{w}</p>{/each}
@@ -455,6 +510,19 @@
   }
   .spacer {
     flex: 1;
+  }
+  .refine {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: -8px 32px 12px;
+    font-size: 13px;
+  }
+  .refine span {
+    flex: 1;
+  }
+  .refine progress {
+    width: 120px;
   }
   .warnings {
     margin: -8px 32px 12px;

@@ -6,7 +6,7 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 
 - Notes editor, autosave, persistence across restarts, full-text search with highlighting
 - Live microphone transcription with Whisper base.en on **WebGPU** (high-performance adapter,
-  RDNA 3): about 0.5 s per utterance after a one-off ~20 s model load (preloaded at startup)
+  RDNA 3): about 0.5 s per utterance after a ~2.5 s model load (preloaded at startup)
 - System audio loopback track acquisition on Windows
 - Enhance and Ask with Qwen3 4B through llama.cpp on **Vulkan**. On this iGPU, full offload ran
   out of device memory under system memory pressure; Burrow restarts the LLM process with half
@@ -16,6 +16,9 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - Notes stored as Markdown, with checklists, Copy and Export to `.md`
 - Downloads pinned to exact commits with SHA-256/512 checks and resume; optional CUDA runtime
   download
+- Re-transcription after recording with a larger Whisper model, replacing the live transcript
+  and deleting the saved audio. Whisper Small re-transcribed a short recording in ~5 s
+  including a 3.5 s model load
 - Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified

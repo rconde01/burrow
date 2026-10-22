@@ -268,6 +268,34 @@ export class Store {
     return saved
   }
 
+  /**
+   * Replaces the segments that start within [fromMs, toMs] (one recording session) with a new
+   * transcription of the same audio.
+   */
+  replaceTranscript(
+    meetingId: string,
+    fromMs: number,
+    toMs: number,
+    segments: NewTranscriptSegment[],
+  ): TranscriptSegment[] {
+    this.db.exec('BEGIN')
+    try {
+      this.db
+        .prepare(
+          'DELETE FROM transcript_segments WHERE meeting_id = ? AND start_ms >= ? AND start_ms <= ?',
+        )
+        .run(meetingId, fromMs, toMs)
+      const saved = this.appendTranscript(segments)
+      // Also covers an empty replacement, which appendTranscript does not index.
+      this.refreshSearchIndex(meetingId)
+      this.db.exec('COMMIT')
+      return saved
+    } catch (err) {
+      this.db.exec('ROLLBACK')
+      throw err
+    }
+  }
+
   listTranscript(meetingId: string): TranscriptSegment[] {
     return this.db
       .prepare(

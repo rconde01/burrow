@@ -1,5 +1,3 @@
-import type { Speaker } from '../../../../shared/types'
-
 export type TranscriberRequest =
   | {
       type: 'init'
@@ -9,14 +7,7 @@ export type TranscriberRequest =
       dtype?: Record<string, string>
       requiresF16?: boolean
     }
-  | {
-      type: 'transcribe'
-      id: number
-      speaker: Speaker
-      startMs: number
-      endMs: number
-      samples: Float32Array
-    }
+  | { type: 'transcribe'; id: number; samples: Float32Array }
 
 export interface DeviceInfo {
   device: 'webgpu' | 'wasm'
@@ -28,5 +19,5 @@ export interface DeviceInfo {
 export type TranscriberResponse =
   | { type: 'progress'; file: string; loaded: number; total: number }
   | { type: 'ready'; info: DeviceInfo }
-  | { type: 'result'; id: number; speaker: Speaker; startMs: number; endMs: number; text: string }
+  | { type: 'result'; id: number; text: string }
   | { type: 'error'; id?: number; error: string }

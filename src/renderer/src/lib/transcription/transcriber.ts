@@ -1,13 +1,6 @@
 import type { CatalogModel } from '../../../../shared/defaults'
-import type { Settings, Speaker } from '../../../../shared/types'
+import type { Settings } from '../../../../shared/types'
 import type { DeviceInfo, TranscriberRequest, TranscriberResponse } from './protocol'
-
-export interface TranscriptResult {
-  speaker: Speaker
-  startMs: number
-  endMs: number
-  text: string
-}
 
 type Listener = (message: TranscriberResponse) => void
 
@@ -18,6 +11,10 @@ class Transcriber {
   private loadedKey: string | undefined
   private ready: Promise<DeviceInfo> | undefined
   private nextId = 0
+  private requests = new Map<
+    number,
+    { resolve: (text: string) => void; reject: (err: Error) => void }
+  >()
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener)
@@ -54,11 +51,14 @@ class Transcriber {
     return this.ready
   }
 
-  transcribe(speaker: Speaker, startMs: number, endMs: number, samples: Float32Array): number {
+  /** Transcribes 16 kHz mono audio with the loaded model. Requests run in order. */
+  transcribe(samples: Float32Array): Promise<string> {
     const id = this.nextId++
-    const request: TranscriberRequest = { type: 'transcribe', id, speaker, startMs, endMs, samples }
-    this.ensureWorker().postMessage(request, [samples.buffer])
-    return id
+    const request: TranscriberRequest = { type: 'transcribe', id, samples }
+    return new Promise((resolve, reject) => {
+      this.requests.set(id, { resolve, reject })
+      this.ensureWorker().postMessage(request, [samples.buffer])
+    })
   }
 
   private ensureWorker(): Worker {
@@ -67,7 +67,14 @@ class Transcriber {
         type: 'module',
       })
       this.worker.onmessage = (event: MessageEvent<TranscriberResponse>) => {
-        for (const listener of this.listeners) listener(event.data)
+        const message = event.data
+        const request = 'id' in message && message.id !== undefined && this.requests.get(message.id)
+        if (request) {
+          this.requests.delete(message.id!)
+          if (message.type === 'result') request.resolve(message.text)
+          else if (message.type === 'error') request.reject(new Error(message.error))
+        }
+        for (const listener of this.listeners) listener(message)
       }
     }
     return this.worker

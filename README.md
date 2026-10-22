@@ -4,10 +4,11 @@ A private, local-only take on [Granola](https://granola.ai): jot rough notes dur
 while Burrow transcribes it, then let a local LLM turn your notes and the transcript into clean,
 structured meeting notes.
 
-**Nothing leaves your computer.** Audio is never stored, transcription and the language model
-run on your own hardware, and notes live in a local SQLite database. The only network access is
-an optional one-time model download, and models can also be imported from files for
-locked-down machines.
+**Nothing leaves your computer.** Transcription and the language model run on your own
+hardware, and notes live in a local SQLite database. Audio is only stored if you turn on
+re-transcription after meetings, and only until that finishes. The only network access is an
+optional one-time model download, and models can also be imported from files for locked-down
+machines.
 
 ![Burrow showing enhanced meeting notes next to the live transcript](docs/screenshot.png)
 
@@ -20,6 +21,8 @@ locked-down machines.
   customer call, interview)
 - **Ask**: chat with a meeting ("what did we decide about pricing?")
 - Full-text search across titles, notes and transcripts
+- Optional **re-transcription after the meeting** with a larger Whisper model, which is more
+  accurate than the live transcript. The audio is kept on disk only until that finishes
 - Echo filtering, so remote speech picked up by your mic on speakers is not transcribed twice
 - Notes are Markdown: copy them (as Markdown or rich text) or export a `.md` file. Action items
   are checklists

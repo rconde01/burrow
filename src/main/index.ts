@@ -1,7 +1,9 @@
+import { stat } from 'node:fs/promises'
 import { join, normalize, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, desktopCapturer, net, protocol, session, shell } from 'electron'
 import { MODEL_PROTOCOL } from '../shared/api'
+import { AudioStore } from './audio'
 import { Store } from './db'
 import { registerIpc } from './ipc'
 import { LlmService } from './llm'
@@ -81,9 +83,15 @@ function registerModelProtocol(modelsDir: string): void {
     if (rel.startsWith('..') || rel.split(sep).includes('..')) {
       return new Response('Forbidden', { status: 403 })
     }
-    const response = await net.fetch(pathToFileURL(file).toString()).catch(() => null)
-    if (!response?.ok) return new Response('Not found', { status: 404 })
+    const [response, info] = await Promise.all([
+      net.fetch(pathToFileURL(file).toString()).catch(() => null),
+      stat(file).catch(() => null),
+    ])
+    if (!response?.ok || !info) return new Response('Not found', { status: 404 })
     const headers = new Headers(response.headers)
+    // Without a length, transformers.js regrows its buffer for every chunk it reads, which
+    // turns loading a few hundred MB into minutes.
+    headers.set('Content-Length', String(info.size))
     headers.set('Access-Control-Allow-Origin', '*')
     headers.set('Cross-Origin-Resource-Policy', 'cross-origin')
     return new Response(response.body, { status: 200, headers })
@@ -109,6 +117,7 @@ function configureMediaCapture(): void {
 void app.whenReady().then(() => {
   const userData = app.getPath('userData')
   const store = new Store(join(userData, 'burrow.db'))
+  const audio = new AudioStore(join(userData, 'audio'))
   const models = new ModelManager(
     process.env.BURROW_MODELS_DIR ?? join(userData, 'models'),
     (url, init) => net.fetch(url, init),
@@ -117,7 +126,7 @@ void app.whenReady().then(() => {
 
   registerModelProtocol(models.modelsDir)
   configureMediaCapture()
-  registerIpc({ store, models, llm })
+  registerIpc({ store, audio, models, llm })
   createWindow()
 
   app.on('activate', () => {

@@ -16,8 +16,10 @@ import type {
   MeetingPatch,
   NewTranscriptSegment,
   Settings,
+  Speaker,
   Template,
 } from '../shared/types'
+import type { AudioStore } from './audio'
 import type { Store } from './db'
 import type { LlmService } from './llm'
 import type { ModelManager } from './models'
@@ -25,6 +27,7 @@ import { buildChatPrompt, buildEnhancePrompt, buildTitlePrompt } from './prompts
 
 interface Services {
   store: Store
+  audio: AudioStore
   models: ModelManager
   llm: LlmService
 }
@@ -45,7 +48,7 @@ function template(settings: Settings, id: string): Template {
   return allTemplates(settings).find((t) => t.id === id) ?? TEMPLATES[0]
 }
 
-export function registerIpc({ store, models, llm }: Services): void {
+export function registerIpc({ store, audio, models, llm }: Services): void {
   ipcMain.handle(Channels.meetingsList, (_e, query?: string) => store.listMeetings(query))
   ipcMain.handle(Channels.meetingsGet, (_e, id: string) => store.getMeeting(id))
   ipcMain.handle(Channels.meetingsCreate, (_e, templateId?: string) =>
@@ -54,13 +57,36 @@ export function registerIpc({ store, models, llm }: Services): void {
   ipcMain.handle(Channels.meetingsUpdate, (_e, id: string, patch: MeetingPatch) =>
     store.updateMeeting(id, patch),
   )
-  ipcMain.handle(Channels.meetingsDelete, (_e, id: string) => store.deleteMeeting(id))
+  ipcMain.handle(Channels.meetingsDelete, (_e, id: string) => {
+    store.deleteMeeting(id)
+    audio.discard(id)
+  })
 
   ipcMain.handle(Channels.transcriptAppend, (_e, segments: NewTranscriptSegment[]) =>
     store.appendTranscript(segments),
   )
   ipcMain.handle(Channels.transcriptList, (_e, meetingId: string) =>
     store.listTranscript(meetingId),
+  )
+  ipcMain.handle(
+    Channels.transcriptReplace,
+    (_e, meetingId: string, fromMs: number, toMs: number, segments: NewTranscriptSegment[]) =>
+      store.replaceTranscript(meetingId, fromMs, toMs, segments),
+  )
+
+  ipcMain.handle(
+    Channels.audioAppend,
+    (_e, meetingId: string, startMs: number, speaker: Speaker, pcm: Uint8Array) =>
+      audio.append(meetingId, startMs, speaker, pcm),
+  )
+  ipcMain.handle(Channels.audioSessions, (_e, meetingId: string) => audio.sessions(meetingId))
+  ipcMain.handle(
+    Channels.audioRead,
+    (_e, meetingId: string, startMs: number, speaker: Speaker, from: number, count: number) =>
+      audio.read(meetingId, startMs, speaker, from, count),
+  )
+  ipcMain.handle(Channels.audioDiscard, (_e, meetingId: string, startMs?: number) =>
+    audio.discard(meetingId, startMs),
   )
 
   ipcMain.handle(Channels.templatesList, () => allTemplates(store.getSettings()))

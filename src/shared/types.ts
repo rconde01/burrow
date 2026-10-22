@@ -12,6 +12,15 @@ export interface TranscriptSegment {
 
 export type NewTranscriptSegment = Omit<TranscriptSegment, 'id'>
 
+/** Audio saved during one recording session, waiting to be re-transcribed. */
+export interface AudioSession {
+  meetingId: string
+  /** Session start on the meeting's transcript timeline. */
+  startMs: number
+  /** Length of each speaker's track, in 16 kHz samples. */
+  tracks: { speaker: Speaker; samples: number }[]
+}
+
 export interface Meeting {
   id: string
   title: string
@@ -56,6 +65,11 @@ export interface Settings {
   openAiBaseUrl: string
   openAiModel: string
   captureSystemAudio: boolean
+  /**
+   * Transcription model that re-transcribes the meeting's audio after recording stops, replacing
+   * the live transcript. Empty to keep the live transcript and not save audio.
+   */
+  refineTranscriptionModelId: string
   /** User-defined templates, shown after the built-in ones. */
   customTemplates: Template[]
 }

@@ -61,7 +61,10 @@
           onclick={() => onselect(m.id)}
         >
           <span class="title">
-            {#if recording.meetingId === m.id}<span class="rec-dot" title="Recording"></span>{/if}
+            {#if recording.meetingId === m.id && recording.status !== 'refining'}<span
+                class="rec-dot"
+                title="Recording"
+              ></span>{/if}
             {m.title || 'Untitled'}
           </span>
           {#if m.snippet}

@@ -1,4 +1,5 @@
 import type {
+  AudioSession,
   ChatMessage,
   DownloadProgress,
   LlmChunk,
@@ -8,6 +9,7 @@ import type {
   ModelInfo,
   NewTranscriptSegment,
   Settings,
+  Speaker,
   Template,
   TranscriptSegment,
 } from './types'
@@ -40,6 +42,27 @@ export interface BurrowApi {
   transcript: {
     append(segments: NewTranscriptSegment[]): Promise<TranscriptSegment[]>
     list(meetingId: string): Promise<TranscriptSegment[]>
+    /** Replaces the segments starting within [fromMs, toMs] with a re-transcription. */
+    replace(
+      meetingId: string,
+      fromMs: number,
+      toMs: number,
+      segments: NewTranscriptSegment[],
+    ): Promise<TranscriptSegment[]>
+  }
+  /** Meeting audio saved for re-transcription after recording, as 16 kHz 16-bit PCM. */
+  audio: {
+    append(meetingId: string, startMs: number, speaker: Speaker, pcm: Int16Array): Promise<void>
+    sessions(meetingId: string): Promise<AudioSession[]>
+    read(
+      meetingId: string,
+      startMs: number,
+      speaker: Speaker,
+      from: number,
+      count: number,
+    ): Promise<Int16Array>
+    /** Deletes one session's audio, or all of the meeting's audio. */
+    discard(meetingId: string, startMs?: number): Promise<void>
   }
   templates: {
     list(): Promise<Template[]>
@@ -79,6 +102,11 @@ export const Channels = {
   meetingsChanged: 'meetings:changed',
   transcriptAppend: 'transcript:append',
   transcriptList: 'transcript:list',
+  transcriptReplace: 'transcript:replace',
+  audioAppend: 'audio:append',
+  audioSessions: 'audio:sessions',
+  audioRead: 'audio:read',
+  audioDiscard: 'audio:discard',
   templatesList: 'templates:list',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',

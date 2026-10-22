@@ -171,6 +171,27 @@
           Capture system audio (other participants)
         </label>
       </div>
+      <div class="field">
+        <label for="refine">After recording</label>
+        <select
+          id="refine"
+          value={settings.refineTranscriptionModelId}
+          onchange={(e) => update({ refineTranscriptionModelId: e.currentTarget.value })}
+          data-testid="refine-model"
+        >
+          <option value="">Keep the live transcript</option>
+          {#each models.filter((m) => m.kind === 'transcription' && m.id !== settings?.transcriptionModelId) as model (model.id)}
+            <option value={model.id} disabled={!model.installed}>
+              Re-transcribe with {model.name}{model.installed ? '' : ' (not downloaded)'}
+            </option>
+          {/each}
+        </select>
+      </div>
+      <p class="muted hint">
+        Re-transcribing uses a larger model on the recorded audio once the meeting ends, which is
+        more accurate than live transcription. The audio is saved on this computer until then and
+        deleted afterwards.
+      </p>
 
       <h2>Templates</h2>
       <p class="muted">Templates tell the model how to structure enhanced notes.</p>
@@ -337,7 +358,11 @@
     margin: 8px 0;
   }
   .field label[for] {
-    width: 90px;
+    width: 110px;
+  }
+  .hint {
+    font-size: 13px;
+    margin: 0 0 8px;
   }
   .field input:not([type]) {
     flex: 1;

@@ -22,6 +22,32 @@ const api: BurrowApi = {
   transcript: {
     append: (segments) => ipcRenderer.invoke(Channels.transcriptAppend, segments),
     list: (meetingId) => ipcRenderer.invoke(Channels.transcriptList, meetingId),
+    replace: (meetingId, fromMs, toMs, segments) =>
+      ipcRenderer.invoke(Channels.transcriptReplace, meetingId, fromMs, toMs, segments),
+  },
+  audio: {
+    append: (meetingId, startMs, speaker, pcm) =>
+      ipcRenderer.invoke(
+        Channels.audioAppend,
+        meetingId,
+        startMs,
+        speaker,
+        new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength),
+      ),
+    sessions: (meetingId) => ipcRenderer.invoke(Channels.audioSessions, meetingId),
+    read: async (meetingId, startMs, speaker, from, count) => {
+      const bytes: Uint8Array = await ipcRenderer.invoke(
+        Channels.audioRead,
+        meetingId,
+        startMs,
+        speaker,
+        from,
+        count,
+      )
+      // Copy so the samples are aligned for Int16Array.
+      return new Int16Array(bytes.slice().buffer)
+    },
+    discard: (meetingId, startMs) => ipcRenderer.invoke(Channels.audioDiscard, meetingId, startMs),
   },
   templates: {
     list: () => ipcRenderer.invoke(Channels.templatesList),
