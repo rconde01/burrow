@@ -70,6 +70,13 @@ export interface Settings {
    * the live transcript. Empty to keep the live transcript and not save audio.
    */
   refineTranscriptionModelId: string
+  /**
+   * Folder where every meeting is also kept as a Markdown file, under year and month folders.
+   * Empty to turn this off.
+   */
+  notesFolder: string
+  /** Whether those files include the transcript. */
+  notesFolderTranscript: boolean
   /** User-defined templates, shown after the built-in ones. */
   customTemplates: Template[]
 }

@@ -22,6 +22,8 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
   and deleting the saved audio. A ~15 s test recording took ~5 s with Whisper Small and
   ~12 s with Whisper Large v3 Turbo, model load included. Not yet measured on hour-long
   meetings
+- Notes folder: Markdown files per meeting under year/month folders, renamed and deleted with
+  their meetings
 - Settings: model catalog, download progress, offline import from a folder, custom templates
 
 ## Implemented, not yet verified

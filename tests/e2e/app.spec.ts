@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -144,4 +144,32 @@ test('stores notes as Markdown and exports them', async () => {
   await expect
     .poll(() => existsSync(file) && readFileSync(file, 'utf8'))
     .toBe('# Planning\n\n## Agenda\n\n- Budget **Q3**\n- Hiring\n\n- [ ] Send recap\n')
+})
+
+test('keeps meetings as Markdown files in a chosen notes folder', async () => {
+  const root = join(userData, 'My notes')
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as never
+  }, root)
+  await page.getByTestId('open-settings').click()
+  await page.getByTestId('choose-notes-folder').click()
+  await expect(page.getByTestId('notes-folder')).toHaveText(root)
+
+  await page.getByTestId('new-meeting').click()
+  await page.getByTestId('meeting-title').fill('Design review')
+  await page.getByTestId('notes-editor').click()
+  await page.keyboard.type('Ship the new header')
+
+  const now = new Date()
+  const month = join(root, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'))
+  const list = (): string[] => (existsSync(month) ? readdirSync(month) : [])
+  await expect
+    .poll(list, { timeout: 10_000 })
+    .toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{4} Design review\.md$/)])
+  await expect
+    .poll(() => readFileSync(join(month, list()[0]), 'utf8'), { timeout: 10_000 })
+    .toContain('# Design review\n\nShip the new header\n')
+
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect.poll(list).toEqual([])
 })

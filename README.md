@@ -26,6 +26,8 @@ machines.
 - Echo filtering, so remote speech picked up by your mic on speakers is not transcribed twice
 - Notes are Markdown: copy them (as Markdown or rich text) or export a `.md` file. Action items
   are checklists
+- Optional **notes folder**: every meeting is also kept as a Markdown file, organised by year and
+  month (`2026/10/2026-10-25 1430 Quarterly planning.md`), for Obsidian, a synced drive or grep
 - Built-in llama.cpp runtime (Metal / CUDA / Vulkan / CPU), or any OpenAI-compatible local
   server such as Ollama or LM Studio
 

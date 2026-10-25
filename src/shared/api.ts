@@ -30,6 +30,12 @@ export interface BurrowApi {
   copy(html: string, text: string): Promise<void>
   /** Asks where to save, then writes a Markdown file. Resolves false if cancelled. */
   saveMarkdown(suggestedName: string, markdown: string): Promise<boolean>
+  notesFolder: {
+    /** Asks for a folder, saves it in settings and writes every meeting there. */
+    choose(): Promise<Settings>
+    /** The last error writing to the folder, if any. */
+    status(): Promise<{ error: string | null }>
+  }
   meetings: {
     list(query?: string): Promise<MeetingSummary[]>
     get(id: string): Promise<Meeting | null>
@@ -123,6 +129,8 @@ export const Channels = {
   llmChunk: 'llm:chunk',
   clipboardWrite: 'clipboard:write',
   saveMarkdown: 'file:save-markdown',
+  notesFolderChoose: 'notes-folder:choose',
+  notesFolderStatus: 'notes-folder:status',
 } as const
 
 export const MODEL_PROTOCOL = 'burrow-model'

@@ -134,6 +134,8 @@ export function toFtsQuery(input: string): string {
 
 export class Store {
   private db: DatabaseSync
+  /** Called after a meeting, its notes or its transcript change, or it is deleted. */
+  onChange: ((meetingId: string) => void) | undefined
 
   constructor(path: string) {
     this.db = new DatabaseSync(path)
@@ -169,6 +171,35 @@ export class Store {
       }
       this.db.exec('PRAGMA user_version = 1')
     }
+    if (version < 2) {
+      // Version 2: where each meeting was last written in the notes folder.
+      const columns = this.db.prepare('PRAGMA table_info(meetings)').all() as { name: string }[]
+      if (!columns.some((c) => c.name === 'export_path'))
+        this.db.exec('ALTER TABLE meetings ADD COLUMN export_path TEXT')
+      this.db.exec('PRAGMA user_version = 2')
+    }
+  }
+
+  /** The file the meeting was last written to in the notes folder, if any. */
+  getExportPath(id: string): string | null {
+    const row = this.db.prepare('SELECT export_path FROM meetings WHERE id = ?').get(id) as
+      { export_path: string | null } | undefined
+    return row?.export_path ?? null
+  }
+
+  setExportPath(id: string, path: string | null): void {
+    this.db.prepare('UPDATE meetings SET export_path = ? WHERE id = ?').run(path, id)
+  }
+
+  /** Whether another meeting has been written to this path. */
+  isExportPathTaken(path: string, exceptId: string): boolean {
+    return !!this.db
+      .prepare('SELECT 1 FROM meetings WHERE export_path = ? AND id != ?')
+      .get(path, exceptId)
+  }
+
+  meetingIds(): string[] {
+    return (this.db.prepare('SELECT id FROM meetings').all() as { id: string }[]).map((r) => r.id)
   }
 
   close(): void {
@@ -213,6 +244,7 @@ export class Store {
       )
       .run(next.title, next.notes, next.enhancedNotes, next.templateId, next.updatedAt, id)
     this.refreshSearchIndex(id)
+    this.onChange?.(id)
     return next
   }
 
@@ -264,6 +296,7 @@ export class Store {
     })
     for (const meetingId of new Set(segments.map((s) => s.meetingId))) {
       this.refreshSearchIndex(meetingId)
+      this.onChange?.(meetingId)
     }
     return saved
   }
@@ -288,6 +321,7 @@ export class Store {
       const saved = this.appendTranscript(segments)
       // Also covers an empty replacement, which appendTranscript does not index.
       this.refreshSearchIndex(meetingId)
+      this.onChange?.(meetingId)
       this.db.exec('COMMIT')
       return saved
     } catch (err) {

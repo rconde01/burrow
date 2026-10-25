@@ -12,6 +12,7 @@
   let hasNvidia = $state(false)
   let llmStatus = $state<LlmStatusInfo | null>(null)
   let error = $state<string | null>(null)
+  let folderError = $state<string | null>(null)
 
   async function refresh(): Promise<void> {
     const [s, m, l] = await Promise.all([
@@ -22,6 +23,12 @@
     settings = s
     models = m
     llmStatus = l
+    folderError = (await window.burrow.notesFolder.status()).error
+  }
+
+  async function chooseNotesFolder(): Promise<void> {
+    settings = await window.burrow.notesFolder.choose()
+    folderError = (await window.burrow.notesFolder.status()).error
   }
 
   async function detectGpu(): Promise<void> {
@@ -193,6 +200,37 @@
         deleted afterwards.
       </p>
 
+      <h2>Notes folder</h2>
+      <p class="muted">
+        Also keep every meeting as a Markdown file in a folder, organised by year and month, e.g.
+        <code>2026/10/2026-10-25 1430 Quarterly planning.md</code>. Files update as meetings change.
+        Edits made to the files are not read back.
+      </p>
+      <div class="field">
+        {#if settings.notesFolder}
+          <code class="folder" data-testid="notes-folder">{settings.notesFolder}</code>
+          <button class="ghost" onclick={chooseNotesFolder}>Change…</button>
+          <button class="ghost" onclick={() => update({ notesFolder: '' })}>Stop saving</button>
+        {:else}
+          <button onclick={chooseNotesFolder} data-testid="choose-notes-folder">
+            Choose folder…
+          </button>
+        {/if}
+      </div>
+      {#if settings.notesFolder}
+        <div class="field">
+          <label>
+            <input
+              type="checkbox"
+              checked={settings.notesFolderTranscript}
+              onchange={(e) => update({ notesFolderTranscript: e.currentTarget.checked })}
+            />
+            Include the transcript
+          </label>
+        </div>
+      {/if}
+      {#if folderError}<p class="error">Could not write to the folder: {folderError}</p>{/if}
+
       <h2>Templates</h2>
       <p class="muted">Templates tell the model how to structure enhanced notes.</p>
       <ul>
@@ -359,6 +397,12 @@
   }
   .field label[for] {
     width: 110px;
+  }
+  .folder {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .hint {
     font-size: 13px;

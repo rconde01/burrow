@@ -21,6 +21,7 @@ import type {
 } from '../shared/types'
 import type { AudioStore } from './audio'
 import type { Store } from './db'
+import type { NotesFolder } from './notes-folder'
 import type { LlmService } from './llm'
 import type { ModelManager } from './models'
 import { buildChatPrompt, buildEnhancePrompt, buildTitlePrompt } from './prompts'
@@ -28,6 +29,7 @@ import { buildChatPrompt, buildEnhancePrompt, buildTitlePrompt } from './prompts
 interface Services {
   store: Store
   audio: AudioStore
+  notesFolder: NotesFolder
   models: ModelManager
   llm: LlmService
 }
@@ -48,7 +50,7 @@ function template(settings: Settings, id: string): Template {
   return allTemplates(settings).find((t) => t.id === id) ?? TEMPLATES[0]
 }
 
-export function registerIpc({ store, audio, models, llm }: Services): void {
+export function registerIpc({ store, audio, notesFolder, models, llm }: Services): void {
   ipcMain.handle(Channels.meetingsList, (_e, query?: string) => store.listMeetings(query))
   ipcMain.handle(Channels.meetingsGet, (_e, id: string) => store.getMeeting(id))
   ipcMain.handle(Channels.meetingsCreate, (_e, templateId?: string) =>
@@ -57,7 +59,8 @@ export function registerIpc({ store, audio, models, llm }: Services): void {
   ipcMain.handle(Channels.meetingsUpdate, (_e, id: string, patch: MeetingPatch) =>
     store.updateMeeting(id, patch),
   )
-  ipcMain.handle(Channels.meetingsDelete, (_e, id: string) => {
+  ipcMain.handle(Channels.meetingsDelete, async (_e, id: string) => {
+    await notesFolder.remove(id)
     store.deleteMeeting(id)
     audio.discard(id)
   })
@@ -109,9 +112,26 @@ export function registerIpc({ store, audio, models, llm }: Services): void {
   )
 
   ipcMain.handle(Channels.settingsGet, () => store.getSettings())
-  ipcMain.handle(Channels.settingsUpdate, (_e, patch: Partial<Settings>) =>
-    store.updateSettings(patch),
-  )
+  ipcMain.handle(Channels.settingsUpdate, (_e, patch: Partial<Settings>) => {
+    const settings = store.updateSettings(patch)
+    if ('notesFolder' in patch || 'notesFolderTranscript' in patch) void notesFolder.syncAll()
+    return settings
+  })
+  ipcMain.handle(Channels.notesFolderChoose, async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options = {
+      title: 'Choose a folder for your meeting notes',
+      properties: ['openDirectory' as const, 'createDirectory' as const],
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || !result.filePaths[0]) return store.getSettings()
+    const settings = store.updateSettings({ notesFolder: result.filePaths[0] })
+    await notesFolder.syncAll()
+    return settings
+  })
+  ipcMain.handle(Channels.notesFolderStatus, () => ({ error: notesFolder.lastError }))
 
   // The LLM process picks up the CUDA runtime when it starts, so restart it after changes.
   const afterChange = (id: string): void => {

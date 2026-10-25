@@ -11,6 +11,10 @@ const api: BurrowApi = {
   platform: process.platform,
   copy: (html, text) => ipcRenderer.invoke(Channels.clipboardWrite, html, text),
   saveMarkdown: (name, markdown) => ipcRenderer.invoke(Channels.saveMarkdown, name, markdown),
+  notesFolder: {
+    choose: () => ipcRenderer.invoke(Channels.notesFolderChoose),
+    status: () => ipcRenderer.invoke(Channels.notesFolderStatus),
+  },
   meetings: {
     list: (query) => ipcRenderer.invoke(Channels.meetingsList, query),
     get: (id) => ipcRenderer.invoke(Channels.meetingsGet, id),

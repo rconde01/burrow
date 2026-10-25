@@ -175,5 +175,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openAiModel: 'qwen3:4b',
   captureSystemAudio: true,
   refineTranscriptionModelId: '',
+  notesFolder: '',
+  notesFolderTranscript: true,
   customTemplates: [],
 }

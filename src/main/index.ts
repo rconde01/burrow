@@ -8,6 +8,7 @@ import { Store } from './db'
 import { registerIpc } from './ipc'
 import { LlmService } from './llm'
 import { ModelManager } from './models'
+import { NotesFolder } from './notes-folder'
 
 // Ask the OS for the discrete / high-performance GPU on multi-GPU machines (laptops with an
 // integrated + discrete GPU). WebGPU adapters are also requested with powerPreference
@@ -118,6 +119,8 @@ void app.whenReady().then(() => {
   const userData = app.getPath('userData')
   const store = new Store(join(userData, 'burrow.db'))
   const audio = new AudioStore(join(userData, 'audio'))
+  const notesFolder = new NotesFolder(store, () => store.getSettings())
+  store.onChange = (meetingId) => notesFolder.schedule(meetingId)
   const models = new ModelManager(
     process.env.BURROW_MODELS_DIR ?? join(userData, 'models'),
     (url, init) => net.fetch(url, init),
@@ -126,15 +129,23 @@ void app.whenReady().then(() => {
 
   registerModelProtocol(models.modelsDir)
   configureMediaCapture()
-  registerIpc({ store, audio, models, llm })
+  registerIpc({ store, audio, notesFolder, models, llm })
   createWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-  app.on('before-quit', () => {
-    llm.dispose()
-    store.close()
+  let quitting = false
+  app.on('before-quit', (event) => {
+    if (quitting) return
+    // Write pending note changes to the notes folder before closing the database.
+    event.preventDefault()
+    quitting = true
+    void notesFolder.flush().finally(() => {
+      llm.dispose()
+      store.close()
+      app.quit()
+    })
   })
 })
 

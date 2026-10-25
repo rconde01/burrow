@@ -100,6 +100,14 @@ Everything lives under Electron's `userData` directory:
 
 - `burrow.db`: SQLite database. Notes (yours and the enhanced ones) are stored as Markdown; the
   search index holds a copy with the syntax stripped. Schema changes use `PRAGMA user_version`
+- The **notes folder**, if chosen in Settings: one Markdown file per meeting at
+  `<folder>/<year>/<month>/<date> <time> <title>.md` (local time), with YAML front matter
+  (`title`, `date`, `template`, `burrow_id`), the enhanced notes, your notes and optionally the
+  transcript. The main process rewrites a file about 1.5 s after its meeting changes (and before
+  quitting), via a temporary file and rename. The path each meeting was written to is kept in the
+  database, so a new title renames the file and deleting the meeting deletes it. Name clashes get
+  ` (2)`, and files Burrow did not write are never overwritten. Sync is one way: edits made to
+  the files are not read back
 - `audio/`: recordings waiting to be re-transcribed, when that is enabled (deleted afterwards)
 - `models/`: Whisper (ONNX) and LLM (GGUF) models, plus the optional CUDA runtime in `runtime/`
 

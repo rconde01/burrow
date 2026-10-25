@@ -81,3 +81,15 @@ test('migrates HTML notes from older databases to Markdown', () => {
   })
   expect(store.listMeetings('budget')).toHaveLength(1)
 })
+
+test('adds the export path column to version 1 databases', () => {
+  const m = store.createMeeting('general')
+  store.close()
+  const raw = new DatabaseSync(join(dir, 'test.db'))
+  raw.exec('ALTER TABLE meetings DROP COLUMN export_path; PRAGMA user_version = 1')
+  raw.close()
+
+  store = new Store(join(dir, 'test.db'))
+  store.setExportPath(m.id, '/notes/a.md')
+  expect(store.getExportPath(m.id)).toBe('/notes/a.md')
+})
