@@ -7,7 +7,9 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - Notes editor, autosave, persistence across restarts, full-text search with highlighting
 - Live microphone transcription with Whisper base.en on **WebGPU** (high-performance adapter,
   RDNA 3): about 0.5 s per utterance after a ~2.5 s model load (preloaded at startup)
-- System audio loopback track acquisition on Windows
+- System audio on Windows through the real WASAPI loopback: speech played by another process is
+  transcribed as "Them", separately from the mic, and mic echoes of it are dropped (including
+  when transcription runs behind)
 - Enhance and Ask with Qwen3 4B through llama.cpp on **Vulkan**. On this iGPU, full offload ran
   out of device memory under system memory pressure; Burrow restarts the LLM process with half
   the layers on the GPU (here 18/37) and retries, down to CPU only. ~20 s for a short meeting
@@ -30,7 +32,7 @@ Verified on Windows 11 (AMD Ryzen 9 8945HS, Radeon 780M iGPU) by the e2e suite:
 - NVIDIA / Intel / Apple GPUs. The code paths are the same (WebGPU, llama.cpp backends), but
   they have not been run on that hardware yet
 - macOS and Linux installers built by `pnpm package`
-- Echo filtering when using speakers (unit tested, not tested with real audio)
+- Echo filtering with a real microphone in a room (tested with a simulated echo only)
 
 ## Next
 

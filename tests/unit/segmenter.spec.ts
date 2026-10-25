@@ -49,3 +49,17 @@ test('handles audio arriving in small, unaligned chunks', () => {
   }
   expect(out).toHaveLength(1)
 })
+
+test('settledMs never passes the start of an utterance not yet returned', () => {
+  const segmenter = new Segmenter()
+  segmenter.push(silence(1000))
+  // Idle: a new utterance could still start up to the pre-roll before now.
+  expect(segmenter.settledMs()).toBe(990 - 240) // 33 whole 30 ms frames
+  segmenter.push(tone(1500))
+  // In speech: held at the utterance start until it is returned.
+  const start = segmenter.settledMs()
+  expect(start).toBeLessThanOrEqual(1000)
+  const [utterance] = segmenter.push(silence(1000))
+  expect(utterance.startMs).toBe(start)
+  expect(segmenter.settledMs()).toBeGreaterThan(utterance.endMs)
+})

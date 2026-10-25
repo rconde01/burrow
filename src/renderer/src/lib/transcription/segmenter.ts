@@ -78,6 +78,15 @@ export class Segmenter {
     return out
   }
 
+  /**
+   * Stream time before which every utterance has been returned: the start of the utterance in
+   * progress, or else the audio processed minus the pre-roll a new utterance would include.
+   */
+  settledMs(): number {
+    if (this.inSpeech) return this.utteranceStartFrame * this.opts.frameMs
+    return Math.max(0, this.framesSeen * this.opts.frameMs - this.opts.preRollMs)
+  }
+
   /** Ends the stream, returning the utterance in progress if it has enough speech. */
   flush(): Utterance | null {
     const result = this.inSpeech ? this.emit() : null

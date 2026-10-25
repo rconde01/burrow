@@ -66,6 +66,10 @@ renderer drops the video track.
 If system audio cannot be captured, recording continues with the microphone only and the UI
 shows a warning.
 
+Mic utterances are checked for echoes once the system-audio track has been transcribed past their
+end (the segmenter reports how far its output is settled), so the check works however far
+behind transcription is, with a 30 s cap.
+
 Mic and system audio are transcribed as separate streams, which gives "Me" and "Them"
 speaker labels without diarization.
 

@@ -8,13 +8,13 @@ import type {
 } from '../../../shared/types'
 import { startCapture, type Capture } from './audio/capture'
 import { floatToPcm16, pcm16ToFloat } from './audio/pcm16'
-import { isEcho, type TimedText } from './transcription/echo'
+import { ECHO_TIME_SLACK_MS, isEcho, type TimedText } from './transcription/echo'
 import type { DeviceInfo } from './transcription/protocol'
 import { rms, Segmenter, SAMPLE_RATE } from './transcription/segmenter'
 import { transcriber } from './transcription/transcriber'
 
-/** How long mic utterances wait for overlapping system audio before being saved. */
-const ECHO_HOLD_MS = 4000
+/** Longest a mic utterance waits for overlapping system audio to be transcribed. */
+const ECHO_MAX_WAIT_MS = 30_000
 /** Saved audio is sent to the main process in chunks of about this many samples. */
 const AUDIO_FLUSH_SAMPLES = SAMPLE_RATE
 /** Saved audio is read back in chunks of this many samples when re-transcribing. */
@@ -62,6 +62,8 @@ class Recording {
   private hasSystemAudio = false
   /** Recent system-audio utterances, for spotting mic echoes. */
   private recentThem: TimedText[] = []
+  /** Settles once every system-audio utterance queued so far has been transcribed. */
+  private themTranscribed: Promise<unknown> = Promise.resolve()
   /** Whether this session's audio is being saved for refining. */
   private savingAudio = false
   private audioChunks = new Map<Speaker, Float32Array[]>()
@@ -301,7 +303,7 @@ class Recording {
     if (samples.length < MIN_UTTERANCE_SAMPLES) return
     this.pending++
     const timed = { startMs: startMs + this.offsetMs, endMs: endMs + this.offsetMs }
-    transcriber.transcribe(samples).then(
+    const handled = transcriber.transcribe(samples).then(
       (text) => this.onResult({ ...timed, speaker, text }),
       (err) => {
         this.pending = Math.max(0, this.pending - 1)
@@ -309,6 +311,26 @@ class Recording {
         this.maybeFinish()
       },
     )
+    if (speaker === 'them') this.themTranscribed = Promise.all([this.themTranscribed, handled])
+  }
+
+  /**
+   * Resolves once every system-audio utterance that could overlap a mic utterance ending at
+   * `endMs` has been transcribed, so echo checks do not depend on how far behind transcription is.
+   */
+  private async systemAudioCaughtUp(endMs: number): Promise<void> {
+    const until = endMs - this.offsetMs + ECHO_TIME_SLACK_MS
+    const deadline = performance.now() + ECHO_MAX_WAIT_MS
+    await new Promise<void>((resolve) => {
+      const check = (): void => {
+        // After stopping, the segmenters are gone and their last utterances are queued.
+        const segmenter = this.segmenters.get('them')
+        if (!segmenter || segmenter.settledMs() >= until || performance.now() > deadline) resolve()
+        else setTimeout(check, 200)
+      }
+      check()
+    })
+    await this.themTranscribed
   }
 
   private onResult(result: TimedText & { speaker: Speaker }): void {
@@ -328,11 +350,10 @@ class Recording {
       this.save(segment)
       return done()
     }
-    // Give the matching system-audio utterance time to be transcribed before deciding.
-    setTimeout(() => {
+    void this.systemAudioCaughtUp(result.endMs).then(() => {
       if (!isEcho(result, this.recentThem)) this.save(segment)
       done()
-    }, ECHO_HOLD_MS)
+    })
   }
 
   private save(segment: Omit<TranscriptSegment, 'id'>): void {

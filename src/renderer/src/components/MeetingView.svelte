@@ -484,8 +484,12 @@
     border-radius: 50%;
     background: var(--danger);
   }
+  /*
+   * Blink in two steps rather than fading: a continuously animating element makes Chromium
+   * composite every frame, which slowed WebGPU transcription about 9x on an AMD iGPU.
+   */
   .record.active .dot {
-    animation: pulse 1.4s ease-in-out infinite;
+    animation: pulse 1.4s steps(1) infinite;
   }
   @keyframes pulse {
     50% {
@@ -503,7 +507,7 @@
     height: calc(4px + var(--level) * 16px);
     background: var(--accent);
     border-radius: 2px;
-    transition: height 80ms linear;
+    /* No transition, for the same reason as the record dot. */
   }
   .level.them {
     background: var(--text-muted);

@@ -71,8 +71,7 @@ async function transcribe(
   if (!transcriber) throw new Error('Transcriber not initialised')
   const output = await transcriber(request.samples)
   const text = cleanTranscript((Array.isArray(output) ? output[0] : output).text)
-  const { id, speaker, startMs, endMs } = request
-  send({ type: 'result', id, speaker, startMs, endMs, text })
+  send({ type: 'result', id: request.id, text })
 }
 
 self.onmessage = (event: MessageEvent<TranscriberRequest>) => {

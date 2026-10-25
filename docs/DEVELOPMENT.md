@@ -62,6 +62,13 @@ tests/
   since node-llama-cpp only tries CUDA by itself when the CUDA Toolkit is installed.
 - **Network tests**: `BURROW_E2E_NETWORK=1 pnpm test:e2e` also runs tests that download from the
   internet (currently the CUDA runtime).
+- **System audio tests**: `BURROW_E2E_SYSTEM_AUDIO=1 pnpm test:e2e` plays speech through the
+  default output device (audibly) to test loopback capture and echo filtering. The microphone is
+  faked by patching `getUserMedia`, because `--use-fake-device-for-media-stream` would also
+  replace system audio with the fake file.
+- **Avoid continuous animations while recording**: an element that animates every frame (e.g. a
+  smooth opacity pulse) makes Chromium composite constantly, which slowed WebGPU transcription
+  about 9x on a Radeon 780M. Use stepped animations or none.
 - **pnpm on PATH**: electron-builder runs `pnpm` itself, so `corepack pnpm` alone is not enough.
   If `corepack enable` cannot write to the Node directory, use
   `corepack enable pnpm --install-directory <a dir on PATH>`.

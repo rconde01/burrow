@@ -27,14 +27,14 @@ export function overlapRatio(mic: string, system: string): number {
 }
 
 /** How far apart two utterances can be and still count as the same speech. */
-const TIME_SLACK_MS = 1500
+export const ECHO_TIME_SLACK_MS = 1500
 
 /** True when a mic utterance looks like an echo of something heard on system audio. */
 export function isEcho(mic: TimedText, system: TimedText[], threshold = 0.6): boolean {
   return system.some(
     (s) =>
-      s.startMs - TIME_SLACK_MS < mic.endMs &&
-      mic.startMs < s.endMs + TIME_SLACK_MS &&
+      s.startMs - ECHO_TIME_SLACK_MS < mic.endMs &&
+      mic.startMs < s.endMs + ECHO_TIME_SLACK_MS &&
       overlapRatio(mic.text, s.text) >= threshold,
   )
 }

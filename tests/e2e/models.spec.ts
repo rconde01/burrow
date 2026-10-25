@@ -3,19 +3,12 @@
  * app's normal model folder) and are skipped when a model is missing.
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
+import { modelsDir } from './models-dir'
 
-function defaultModelsDir(): string {
-  if (process.platform === 'win32') return join(process.env.APPDATA ?? '', 'burrow', 'models')
-  if (process.platform === 'darwin')
-    return join(homedir(), 'Library', 'Application Support', 'burrow', 'models')
-  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'burrow', 'models')
-}
-
-const modelsDir = process.env.BURROW_MODELS_DIR ?? defaultModelsDir()
 const whisper = join(
   modelsDir,
   'onnx-community',
